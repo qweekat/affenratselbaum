@@ -232,7 +232,8 @@ footer { color: var(--muted); font-size: 0.85rem; display: flex; flex-direction:
         </div>
         <label class="small muted" for="new-ings">Ingredients, one per line, like "1 can chickpeas"</label>
         <textarea id="new-ings"></textarea>
-        <input type="text" id="new-steps" placeholder="How to make it (optional)" aria-label="How to make it">
+        <label class="small muted" for="new-steps">How to make it (optional), each step on its own line</label>
+        <textarea id="new-steps" placeholder="1. Brown the meat with the onion..." aria-label="How to make it" style="min-height:100px"></textarea>
         <div id="new-warn"></div>
         <div class="row"><button class="btn primary" id="btn-save-meal">Save meal</button></div>
       </div>
@@ -1905,7 +1906,7 @@ var HH = (function(){
       ${r.his ? `<p class="small muted">He adds ${esc(r.his)}.</p>` : ''}
       ${altHtml(r.bake)}
       ${r.shared || r.t === 'batch' ? HH.tableHtml(hhText(r), HHH, { title: 'At the table' }) : ''}
-      <details><summary>Ingredients and steps</summary><ul>${ingList}</ul>${r.steps ? `<p class="small" style="margin-top:6px">${esc(r.steps)}</p>` : ''}</details>
+      <details><summary>Ingredients and steps</summary><ul>${ingList}</ul>${r.steps ? `<p class="small" style="margin-top:6px;white-space:pre-line">${esc(r.steps)}</p>` : ''}</details>
       <div class="row">
         <button class="btn sm ${inPlan ? '' : 'primary'}" data-add="${r.id}">Add to plan</button>
         <button class="btn sm ghost" data-myver="${r.id}">${r.mine ? 'Edit' : 'Make my version'}</button>
@@ -2003,7 +2004,7 @@ var HH = (function(){
       ${ad.length ? `<p class="need">Your version: ${ad.map(id => `<b>${esc(RECIPE[id].n)}</b>`).join(', ')} (in Meals)</p>` : ''}
       ${b.notes ? `<p class="small">${esc(b.notes)}</p>` : ''}
       ${altHtml(b.bake)}
-      <details><summary>Ingredients and steps as written</summary><ul>${b.ings.map(l => `<li>${esc(l)}</li>`).join('')}</ul><p class="small" style="margin-top:6px">${esc(b.steps)}</p></details>
+      <details><summary>Ingredients and steps as written</summary><ul>${b.ings.map(l => `<li>${esc(l)}</li>`).join('')}</ul><p class="small" style="margin-top:6px;white-space:pre-line">${esc(b.steps)}</p></details>
       <div class="row"><button class="btn sm" data-myver="box:${b.id}">Make my version</button></div>
     </article>`;
   }
