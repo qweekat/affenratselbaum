@@ -585,6 +585,9 @@ var HH = (function(){
   function scan(text) {
     const taken = [];
     const hits = [];
+    // "gluten free", "dairy-free", "free of soy", "no added sugar", "without eggs": the named food is what's left out, so it can't trigger a warning.
+    const NEG = /\b([a-z]+)[ -]free\b|\b(?:free (?:of|from)|no(?: added)?|without|zero)[ -]([a-z]+)\b/gi;
+    for (let n; (n = NEG.exec(text));) { const w = n[1] || n[2], s = n.index + n[0].toLowerCase().indexOf(w.toLowerCase(), n[1] ? 0 : n[0].length - w.length); taken.push([s, s + w.length]); }
     for (const r of RULES) {
       r.re.lastIndex = 0;
       let m;
