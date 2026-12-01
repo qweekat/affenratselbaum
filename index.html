@@ -171,8 +171,9 @@ table.rep th{color:var(--muted);font-weight:700}
 "use strict";
 const LS_KEY = "dh-me-v1";
 
-const APP_VERSION = "1.66.0";
+const APP_VERSION = "1.67.0";
 const CHANGES = [
+  {v:"1.67.0", date:"2026-12-01", items:["New page under More: Since my last visit. Shows how often you took each supplement and did each routine step, what you ate, changes you made and notes, from the day after your last visit. Print, save as PDF or download as text."]},
   {v:"1.66.0", date:"2026-12-01", items:["If the app opens on Quick or Lite, Today on the bottom bar goes there too. The full Today is still the Today tab at the top."]},
   {v:"1.65.2", date:"2026-12-01", items:["Remove buttons on Supplements & routine are back to how they looked before."]},
   {v:"1.65.1", date:"2026-12-01", items:["Bigger, easier-to-see Remove buttons on Supplements & routine."]},
@@ -1758,7 +1759,7 @@ const MENU = [["diagnoses","My diagnoses","Add a diagnosis any time"],["supps","
   ["notes","Notes","Symptoms, questions, what you did"],["labs","Labs & visits","Results and doctor list"],["rules","My rules","Food rules, flare-up mode, missed items"],
   ["household","Household","Your husband and others at the table, food cards"],
   ["settings","Times & reminders","Wake time, water, calendar"],["backup","Backups","Saved copies of your data"],["phone","Phone settings","Start page, backups, shortcuts"]];
-MENU.unshift(["lookback","Week look-back","Water, check-ins, bowels, notes. Print or send"],["visit","Doctor visit","Questions, labs, last 2 weeks. Print or send"]);
+MENU.unshift(["since","Since my last visit","What I actually did: supplements, routine, food. Print or send"],["lookback","Week look-back","Water, check-ins, bowels, notes. Print or send"],["visit","Doctor visit","Questions, labs, last 2 weeks. Print or send"]);
 
 function householdMine(){
   const out = HH_MINE.map(([label, pat, level])=>({key:"m:"+label, label, detail:level==="avoid"?"":HH.LEVELS[level], item:{label, pat, level}, on:level==="avoid"}));
@@ -2313,6 +2314,71 @@ function lookbackText(){
     ...rows.map(r=>`- ${dLabel(r.d)}: checklist ${r.pct==null?"-":r.pct+"%"}, water ${r.oz==null?"-":r.oz+" oz"}, felt ${r.feel.overall?FEEL_WORD[r.feel.overall]:"-"}, bowel check ${r.bm?"yes":"no"}${r.flare?", flare-up mode":""}${r.feel.note?". "+r.feel.note:""}`),
     "", "Notes and missed items:", ...(notesText(rows).length?notesText(rows):["- none"])].join("\n");
 }
+
+function sinceFrom(){
+  if(S.sinceFrom) return S.sinceFrom;
+  const v = (S.visits||[]).map(x=>x.date).filter(Boolean).sort().pop();
+  return v ? ymd(addDays(parseYmd(v),1)) : ymd(addDays(parseYmd(ymd(new Date())),-30));
+}
+function sinceData(){
+  const today = parseYmd(ymd(new Date())), from = parseYmd(sinceFrom() > ymd(today) ? ymd(today) : sinceFrom());
+  const n = Math.min(366, Math.round((today-from)/864e5)+1), rows = rangeRows(today, n), used = rows.filter(r=>S.log[r.key]);
+  const tally = (list, pre, litePre)=> list.map(x=>{
+    let due = 0, did = 0, prn = 0;
+    for(const r of used){ const lg = S.log[r.key], done = lg.done||{}, lite = lg.lite||{};
+      const hit = Object.keys(done).some(k=>done[k] && (k===pre+x.id || k.startsWith(pre+x.id+":"))) || Object.keys(lite).some(k=>lite[k] && k.startsWith(litePre+x.id+"@"));
+      const p = (lg.prn||[]).filter(e=>e.id===x.id).length; prn += p;
+      if(x.asNeeded){ if(p) did++; continue; }
+      if(x.active && dueOn(x, r.d)) due++;
+      if(hit) did++; }
+    return {x, due, did, prn};
+  }).filter(t=>t.did || (t.x.active && !t.x.pending));
+  const supps = tally(S.supplements, "supp:", ""), routine = tally(S.routine||[], "rt:", "rt:");
+  const foods = {}, meals = {};
+  const mealName = id=> ((S.myMeals||[]).find(m=>m.id===id)||{}).n || (typeof recipe==="function" && recipe(id) ? recipe(id).n : "");
+  for(const r of used){ const lg = S.log[r.key], ate = lg.ate||[];
+    for(const a of ate){ if(a.meal){ const nm = mealName(a.meal); if(nm) meals[nm] = (meals[nm]||0)+1; }
+      else for(const it of a.items||[]) if(it.n) foods[it.n] = (foods[it.n]||0)+1; }
+    if(!ate.length){ const ids = idsFor(r.d);
+      for(const [k,slot] of [["meal:b","b"],["meal:l","l"],["meal:d","d"],["snack","s"],["treat","e"]]) if((lg.done||{})[k]){ const rc = recipe(ids[slot]); if(rc && rc.n) meals[rc.n] = (meals[rc.n]||0)+1; } }
+  }
+  const top = o=>Object.entries(o).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
+  const changes = (S.rulesLog||[]).filter(c=>c.date>=rows[0].key);
+  return {rows, used:used.length, sm:summary(rows), supps, routine, meals:top(meals), foods:top(foods), changes, from:rows[0].d, to:today};
+}
+function sinceLine(t){
+  if(t.x.asNeeded) return t.prn ? `took it ${t.prn} time${t.prn>1?"s":""} (as needed)` : "not taken (as needed)";
+  return (t.due ? `${t.did} of ${t.due} day${t.due===1?"":"s"}` : `${t.did} day${t.did===1?"":"s"}`) + (t.x.active ? "" : " (stopped now)");
+}
+function renderSince(){
+  const v = sinceData(), list = ts=> ts.length ? `<ul style="margin:0;padding-left:20px;display:grid;gap:4px">${ts.map(t=>`<li><b>${esc(t.x.name)}</b>: ${esc(sinceLine(t))}</li>`).join("")}</ul>` : `<p class="muted" style="margin:0">None.</p>`;
+  const counts = es=> `<ul style="margin:0;padding-left:20px;display:grid;gap:4px">${es.map(([n,c])=>`<li>${esc(n)}${c>1?` <span class="muted">× ${c}</span>`:""}</li>`).join("")}</ul>`;
+  view.innerHTML = `<div class="stack"><section class="panel"><h2>Since my last visit</h2>
+    <p class="muted" style="margin:0">${esc(dLabel(v.from))} to ${esc(dLabel(v.to))}: ${v.rows.length} days, app used on ${v.used}. "Days" counts the days it was due and the app was used.</p>
+    <label class="inline noprint" style="font-weight:400">From <input type="date" data-sincefrom="1" value="${esc(ymd(v.from))}"></label>
+    ${(S.visits||[]).length?"":`<small class="muted noprint">Add your visits under More, then Labs & visits, and this starts the day after the last one. Until then it shows the last 30 days.</small>`}
+    <ul style="margin:0;padding-left:20px;display:grid;gap:4px">${sumLines(v.sm).filter(l=>!/^(Checklist|Bowel)/.test(l)).map(l=>`<li>${esc(l)}</li>`).join("")}</ul></section>
+  <section class="panel"><h2>Supplements and medicine</h2>${list(v.supps)}</section>
+  <section class="panel"><h2>Routine</h2>${list(v.routine)}</section>
+  <section class="panel"><h2>What I ate</h2>
+    ${v.meals.length?`<h3>Meals</h3>${counts(v.meals)}`:""}${v.foods.length?`<h3>Foods</h3>${counts(v.foods)}`:""}
+    ${!v.meals.length&&!v.foods.length?`<p class="muted" style="margin:0">No meals logged in these days.</p>`:""}</section>
+  ${v.changes.length?`<section class="panel"><h2>Changes I made</h2><ul style="margin:0;padding-left:20px;display:grid;gap:4px">${v.changes.map(c=>`<li><b>${esc(dLabel(parseYmd(c.date)))}</b> ${esc(c.what)}</li>`).join("")}</ul></section>`:""}
+  ${notesBlock(v.rows, "Notes and missed items")}
+  <section class="panel noprint"><h2>Send or keep a copy</h2><div class="chips" style="gap:8px">
+    <button class="btn" data-print="1">Print or save as PDF</button><button class="btn ghost" data-sincefile="1">Download as text</button></div>
+    <small class="muted">Labs aren't included. The print copy leaves out these buttons.</small></section></div>`;
+}
+function sinceText(){
+  const v = sinceData();
+  return [`all systems you: since my last visit, ${dLabel(v.from)} to ${dLabel(v.to)} (${v.rows.length} days, app used on ${v.used})`, "",
+    ...sumLines(v.sm).filter(l=>!/^(Checklist|Bowel)/.test(l)).map(l=>"- "+l), "",
+    "Supplements and medicine:", ...(v.supps.length?v.supps.map(t=>`- ${t.x.name}: ${sinceLine(t)}`):["- none"]), "",
+    "Routine:", ...(v.routine.length?v.routine.map(t=>`- ${t.x.name}: ${sinceLine(t)}`):["- none"]), "",
+    "What I ate:", ...(v.meals.length||v.foods.length ? [...v.meals, ...v.foods].map(([n,c])=>`- ${n}${c>1?" x "+c:""}`) : ["- no meals logged"]),
+    ...(v.changes.length?["", "Changes I made:", ...v.changes.map(c=>`- ${dLabel(parseYmd(c.date))} ${c.what}`)]:[]), "",
+    "Notes and missed items:", ...(notesText(v.rows).length?notesText(v.rows):["- none"])].join("\n");
+}
 function visitData(){
   const rows = rangeRows(parseYmd(ymd(new Date())), 14), sm = summary(rows);
   const open = (S.doctor||[]).filter(x=>x.status!=="answered");
@@ -2751,6 +2817,7 @@ function render(){
   else if(TAB==="phone") renderPhone();
   else if(TAB==="lookback") renderLookback();
   else if(TAB==="visit") renderVisit();
+  else if(TAB==="since") renderSince();
   else if(TAB==="supps") renderSupps();
   else if(TAB==="week") renderWeek();
   else if(TAB==="notes") renderNotes();
@@ -2876,6 +2943,7 @@ view.addEventListener("change",e=>{
   if(t.dataset.combinefile && t.files[0]){ const f=t.files[0]; t.value=""; f.text().then(x=>{ let b; try{ b=JSON.parse(x); }catch(_){ toast("That isn't an all systems you backup"); return; } combineFrom(b.state?b:{state:b}); }); return; }
   if(t.dataset.restorefile && t.files[0]){ const f=t.files[0]; t.value=""; f.text().then(x=>{ let b; try{ b=JSON.parse(x); }catch(_){ toast("That isn't an all systems you backup"); return; } restoreFrom(b.state?b:{state:b}); }); return; }
   if(t.dataset.feelnote){ const lg=dayLog(t.dataset.day); lg.feel=lg.feel||{}; lg.feel.note=t.value.trim(); save(); return; }
+  if(t.dataset.sincefrom){ S.sinceFrom = t.value || ""; if(!S.sinceFrom) delete S.sinceFrom; save(); render(); return; }
   if(t.dataset.sizes){ const v=t.value.split(/[,\s]+/).map(Number).filter(n=>n>0&&n<=64).slice(0,6); S.waterSizes = v.length?v:[4,8]; save(); toast("Water buttons: "+S.waterSizes.join(", ")+" oz"); return; }
   if(t.dataset.p){ S[t.dataset.p] = t.type==="number"||t.tagName==="SELECT" ? Number(t.value) : t.value; save(); return; }
   if(t.dataset.nc){ S.nextCook[t.dataset.nc]=t.value; save(); return; }
@@ -2940,6 +3008,7 @@ view.addEventListener("click",async e=>{
   if(t.dataset.lbweek){ LB_WEEKS = Math.max(0, LB_WEEKS + Number(t.dataset.lbweek)); render(); return; }
   if(t.dataset.lbfile){ const r=lookbackRows(), nm="week-look-back-"+r[0].key+"-to-"+r[6].key;
     if(t.dataset.lbfile==="csv") saveFile(nm+".csv", rowsCsv(r), "text/csv"); else saveFile(nm+".txt", lookbackText(), "text/plain"); return; }
+  if(t.dataset.sincefile){ saveFile("since-my-last-visit-"+ymd(new Date())+".txt", sinceText(), "text/plain"); return; }
   if(t.dataset.visitfile){ const nm="doctor-visit-"+ymd(new Date());
     if(t.dataset.visitfile==="csv") saveFile(nm+"-last-2-weeks.csv", rowsCsv(visitData().rows), "text/csv"); else saveFile(nm+".txt", visitText(), "text/plain"); return; }
   if(t.dataset.backupdl){ saveFile("allsystemsyou-backup-"+ymd(new Date())+".json", JSON.stringify(snapshot()), "application/json"); return; }
