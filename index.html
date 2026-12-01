@@ -171,8 +171,9 @@ table.rep th{color:var(--muted);font-weight:700}
 "use strict";
 const LS_KEY = "dh-me-v1";
 
-const APP_VERSION = "1.65.2";
+const APP_VERSION = "1.66.0";
 const CHANGES = [
+  {v:"1.66.0", date:"2026-12-01", items:["If the app opens on Quick or Lite, Today on the bottom bar goes there too. The full Today is still the Today tab at the top."]},
   {v:"1.65.2", date:"2026-12-01", items:["Remove buttons on Supplements & routine are back to how they looked before."]},
   {v:"1.65.1", date:"2026-12-01", items:["Bigger, easier-to-see Remove buttons on Supplements & routine."]},
   {v:"1.65.0", date:"2026-12-01", items:["Lite shows routine steps too, like a walk or a daily check. Steps with no set time show under Today, whenever it happens.","New Sunset moment on Lite, worked out from your location or time zone. Set a walk for On waking and Sunset under Set when you do each one.","Each supplement and routine step has Show on: Lite and Quick, under More, then Supplements & routine."]},
@@ -2797,7 +2798,9 @@ function icsText(){
 
 
 window.addEventListener("hashchange",()=>{ if(HHUI.takeHash()){ TAB = "household"; render(); window.scrollTo(0,0); } });
-window.addEventListener("hashchange",()=>{ const h = location.hash.slice(1); if(!["today","quick","tomorrow","more"].includes(h)) return; TAB = h; EDIT_ITEM = null; try{ sessionStorage.setItem("dh-tab",TAB); }catch(_){} history.replaceState(null, "", location.pathname + location.search); render(); window.scrollTo(0,0); });
+
+function startTab(){ let on = ""; try{ on = localStorage.getItem("dh.openOn")||""; }catch(_){} return (on==="lite" && typeof renderLite==="function") ? "lite" : (on==="quick" && typeof renderQuick==="function") ? "quick" : "today"; }
+window.addEventListener("hashchange",()=>{ let h = location.hash.slice(1); if(h==="start") h = startTab(); if(!["today","tomorrow","more","lite","quick"].includes(h)) return; TAB = h; EDIT_ITEM = null; try{ sessionStorage.setItem("dh-tab",TAB); }catch(_){} history.replaceState(null, "", location.pathname + location.search); render(); window.scrollTo(0,0); });
 document.querySelector("nav.tabs").addEventListener("click",e=>{
   const b = e.target.closest("button[data-tab]"); if(!b) return;
   TAB = b.dataset.tab; liteReset(); DAY_BACK = 0; try{ sessionStorage.setItem("dh-tab",TAB); }catch(_){} render(); window.scrollTo(0,0);
@@ -3302,7 +3305,7 @@ view.addEventListener("change", e=>{ if(PHX.isRestore(e.target)) pSet("dh.welcom
 (async ()=>{
   try{ TAB = sessionStorage.getItem("dh-tab") || "today"; }catch(_){}
   try{ localStorage.removeItem("dh.view"); }catch(_){}
-  { const h = location.hash.slice(1); if(["today","quick","tomorrow","more"].includes(h)){ TAB = h; window.HASH_TAB = h; history.replaceState(null, "", location.pathname + location.search); } }
+  { const h0 = location.hash.slice(1), h = h0==="start" ? startTab() : h0; if(["today","quick","tomorrow","more"].includes(h) || (h0==="start" && h)){ TAB = h; window.HASH_TAB = h0==="start" ? "start" : h; history.replaceState(null, "", location.pathname + location.search); } }
   
   if(window.HASH_TAB==="quick" && !window.FROM_SHORTCUT){ let on = ""; try{ on = localStorage.getItem("dh.openOn")||""; }catch(_){}
     if(on==="lite" && typeof renderLite==="function") TAB = "lite"; else if(on!=="quick") TAB = "today"; }
@@ -3316,7 +3319,9 @@ view.addEventListener("change", e=>{ if(PHX.isRestore(e.target)) pSet("dh.welcom
 (function(){
   var links = [["index.html#today","Today"],["pantry.html#grocery","Grocery"],["pantry.html","Pantry"],["checker.html","Checker"],["index.html#more","More"]];
   var nav = document.createElement("nav"); nav.className = "dh-bar"; nav.setAttribute("aria-label", "all systems you");
-  var here = location.pathname.split("/").pop() || "index.html";
+  var here = location.pathname.split("/").pop() || "index.html", on = "";
+  try{ on = localStorage.getItem("dh.openOn") || ""; }catch(_){}
+  if(on === "lite" || on === "quick") links[0][0] = "index.html#start";
   links.forEach(function(l){
     var a = document.createElement("a"); a.href = l[0]; a.textContent = l[1];
     if(l[0].split("#")[0] === here && l[1] !== "Grocery" && (here !== "index.html" || l[1] === "Today")) a.setAttribute("aria-current", "page");

@@ -2656,7 +2656,9 @@ var HH = (function(){
 (function(){
   var links = [["index.html#today","Today"],["pantry.html#grocery","Grocery"],["pantry.html","Pantry"],["checker.html","Checker"],["index.html#more","More"]];
   var nav = document.createElement("nav"); nav.className = "dh-bar"; nav.setAttribute("aria-label", "all systems you");
-  var here = location.pathname.split("/").pop() || "index.html";
+  var here = location.pathname.split("/").pop() || "index.html", on = "";
+  try{ on = localStorage.getItem("dh.openOn") || ""; }catch(_){}
+  if(on === "lite" || on === "quick") links[0][0] = "index.html#start";
   links.forEach(function(l){
     var a = document.createElement("a"); a.href = l[0]; a.textContent = l[1];
     if(l[0].split("#")[0] === here && l[1] !== "Grocery" && (here !== "index.html" || l[1] === "Today")) a.setAttribute("aria-current", "page");
