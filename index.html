@@ -171,8 +171,9 @@ table.rep th{color:var(--muted);font-weight:700}
 "use strict";
 const LS_KEY = "dh-me-v1";
 
-const APP_VERSION = "1.64.0";
+const APP_VERSION = "1.64.1";
 const CHANGES = [
+  {v:"1.64.1", date:"2026-12-01", items:["Supplements & routine: \"Pending\" now reads \"Waiting on provider\", and each item has a Waiting on my provider box so you can clear it yourself."]},
   {v:"1.64.0", date:"2026-12-01", items:["Lite: tap the time next to On waking, Done eating or Bedtime to change it, for when you woke up before you tapped I'm up. A new wake time moves the day's meal times too."]},
   {v:"1.63.1", date:"2026-12-01", items:["Fixed: the wake-up time is one time now. Changing Woke up on Today shows in Lite, and tapping I'm up in Lite moves the day's meal times on Today to match. Undo in Lite clears both."]},
   {v:"1.63.0", date:"2026-12-01", items:["Supplements & routine: each supplement and routine step folds to one line (name, dose, times, how often). Tap one to open and edit it. New ones open on their own."]},
@@ -2345,7 +2346,7 @@ function editSummary(x, extra, off){
   const when = ts.length ? ts.map(niceTime).join(", ") : (x.whens && x.whens.length && typeof liteWhenSummary==="function") ? liteWhenSummary(x) : (n>1 ? n+" times a day" : "No time set");
   const often = x.alt ? "every other day" : (x.days&&x.days.length ? x.days.length+" days a week" : "");
   const bits = [x.dose, when, often, extra].filter(Boolean).join(" · ");
-  return `<b>${esc(x.name||"(no name)")}</b>${off?` <span class="chip dusk">${esc(off)}</span>`:""}${x.pending?` <span class="chip pending">Pending</span>`:""}<br><small class="muted">${esc(bits)}</small>`;
+  return `<b>${esc(x.name||"(no name)")}</b>${off?` <span class="chip dusk">${esc(off)}</span>`:""}${x.pending?` <span class="chip pending">Waiting on provider</span>`:""}<br><small class="muted">${esc(bits)}</small>`;
 }
 function renderSupps(){
   let h = `<div class="stack"><section class="panel"><h2>Supplements and medicine</h2>
@@ -2368,6 +2369,7 @@ function renderSupps(){
         ${s.asNeeded?`<label class="inline">Most per day <input type="number" min="0" max="20" style="width:4.5em" data-s="${i}" data-f="maxPerDay" value="${esc(s.maxPerDay||"")}" placeholder="any"></label>`:""}
         <label class="inline"><input type="checkbox" data-s="${i}" data-f="binder" ${s.binder?"checked":""}> Fiber or binder (kept apart, see My rules)</label>
         <label class="inline"><input type="checkbox" data-s="${i}" data-f="active" ${s.active?"checked":""}> Taking it now</label>
+        <label class="inline"><input type="checkbox" data-s="${i}" data-f="pending" ${s.pending?"checked":""}> Waiting on my provider</label>
         <button class="btn ghost" data-del="${i}">Remove</button>
       </div></div></details>`;
   });
@@ -2388,6 +2390,7 @@ function renderSupps(){
       <small class="muted">${esc(r.notes)}</small>
       <div class="row">
         <label class="inline"><input type="checkbox" data-r="${i}" data-f="active" ${r.active?"checked":""}> Doing it now</label>
+        <label class="inline"><input type="checkbox" data-r="${i}" data-f="pending" ${r.pending?"checked":""}> Waiting on my provider</label>
         <button class="btn ghost" data-rdel="${i}">Remove</button>
       </div></div></details>`;
   });
