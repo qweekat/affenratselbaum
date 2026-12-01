@@ -42,7 +42,6 @@ button,.btn{font:inherit;cursor:pointer}
 a{color:var(--juniper);font-weight:700}
 .btn{background:var(--juniper);color:var(--surface);border:0;border-radius:8px;padding:8px 14px;font-weight:700}
 .btn.ghost{background:none;color:var(--juniper);border:1px solid var(--line)}
-.btn.rm{background:none;color:var(--warn);border:2px solid var(--warn);font-size:1.05rem;font-weight:700}
 :focus-visible{outline:3px solid var(--dusk);outline-offset:2px}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:10px}
 .stack{display:grid;gap:16px}
@@ -172,8 +171,9 @@ table.rep th{color:var(--muted);font-weight:700}
 "use strict";
 const LS_KEY = "dh-me-v1";
 
-const APP_VERSION = "1.65.1";
+const APP_VERSION = "1.65.2";
 const CHANGES = [
+  {v:"1.65.2", date:"2026-12-01", items:["Remove buttons on Supplements & routine are back to how they looked before."]},
   {v:"1.65.1", date:"2026-12-01", items:["Bigger, easier-to-see Remove buttons on Supplements & routine."]},
   {v:"1.65.0", date:"2026-12-01", items:["Lite shows routine steps too, like a walk or a daily check. Steps with no set time show under Today, whenever it happens.","New Sunset moment on Lite, worked out from your location or time zone. Set a walk for On waking and Sunset under Set when you do each one.","Each supplement and routine step has Show on: Lite and Quick, under More, then Supplements & routine."]},
   {v:"1.64.2", date:"2026-12-01", items:["Lite: back to an × to undo I'm up, Done eating and Bedtime, now big enough to see and tap."]},
@@ -2415,7 +2415,7 @@ function renderSupps(){
       </div><div class="row"><span class="muted">Show on:</span>
         <label class="inline"><input type="checkbox" data-s="${i}" data-f="inLite" ${showIn(s,"Lite")?"checked":""}> Lite</label>
         ${typeof renderQuick==="function"?`<label class="inline"><input type="checkbox" data-s="${i}" data-f="inQuick" ${showIn(s,"Quick")?"checked":""}> Quick</label>`:""}
-      </div><div class="row"><button class="btn rm" data-del="${i}">✕ Remove this one</button>
+        <button class="btn ghost" data-del="${i}">Remove</button>
       </div></div></details>`;
   });
   h += `<div><button class="btn" id="addSupp">Add a supplement</button></div></section>`;
@@ -2439,7 +2439,7 @@ function renderSupps(){
       </div><div class="row"><span class="muted">Show on:</span>
         <label class="inline"><input type="checkbox" data-r="${i}" data-f="inLite" ${showIn(r,"Lite")?"checked":""}> Lite</label>
         ${typeof renderQuick==="function"?`<label class="inline"><input type="checkbox" data-r="${i}" data-f="inQuick" ${showIn(r,"Quick")?"checked":""}> Quick</label>`:""}
-      </div><div class="row"><button class="btn rm" data-rdel="${i}">✕ Remove this step</button>
+        <button class="btn ghost" data-rdel="${i}">Remove</button>
       </div></div></details>`;
   });
   h += `<div><button class="btn" id="addRoutine">Add a routine step</button></div></section></div>`;
