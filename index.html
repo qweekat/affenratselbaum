@@ -171,8 +171,9 @@ table.rep th{color:var(--muted);font-weight:700}
 "use strict";
 const LS_KEY = "dh-me-v1";
 
-const APP_VERSION = "1.64.1";
+const APP_VERSION = "1.64.2";
 const CHANGES = [
+  {v:"1.64.2", date:"2026-12-01", items:["Lite: back to an × to undo I'm up, Done eating and Bedtime, now big enough to see and tap."]},
   {v:"1.64.1", date:"2026-12-01", items:["Supplements & routine: \"Pending\" now reads \"Waiting on provider\", and each item has a Waiting on my provider box so you can clear it yourself."]},
   {v:"1.64.0", date:"2026-12-01", items:["Lite: tap the time next to On waking, Done eating or Bedtime to change it, for when you woke up before you tapped I'm up. A new wake time moves the day's meal times too."]},
   {v:"1.63.1", date:"2026-12-01", items:["Fixed: the wake-up time is one time now. Changing Woke up on Today shows in Lite, and tapping I'm up in Lite moves the day's meal times on Today to match. Undo in Lite clears both."]},
@@ -1988,7 +1989,7 @@ function renderLite(){
       </section></div>`;
     return;
   }
-  const evLine = [...LITE_ANCHORS, ["closed","Kitchen closed"]].filter(([a])=>ev[a]).map(([a,n])=>`<span class="chip">${esc(n)} <input type="time" class="evtime" data-liteevtime="${a}" value="${esc(ev[a])}" aria-label="${esc(n)} time, tap to change"> <button class="linkbtn" data-liteunev="${a}" aria-label="Undo ${esc(n)}" style="margin-left:4px">Undo</button></span>`).join(" ");
+  const evLine = [...LITE_ANCHORS, ["closed","Kitchen closed"]].filter(([a])=>ev[a]).map(([a,n])=>`<span class="chip">${esc(n)} <input type="time" class="evtime" data-liteevtime="${a}" value="${esc(ev[a])}" aria-label="${esc(n)} time, tap to change"> <button class="linkbtn" data-liteunev="${a}" aria-label="Undo ${esc(n)}" style="margin-left:6px;font-size:1.5rem;line-height:1;font-weight:700;min-width:32px;min-height:32px;padding:0 4px;text-decoration:none">×</button></span>`).join(" ");
   view.innerHTML = `<div class="stack lite">
     <section class="panel"><div class="lbig">
       ${ev.wake?"":`<button class="btn" data-liteev="wake">I'm up</button>`}
@@ -2026,7 +2027,7 @@ function liteAddFood(){
 }
 function liteClick(t){
   const key = LITE.day || (t.dataset && t.dataset.day) || ymd(new Date());
-  if(t.dataset.liteev){ const lg = dayLog(key); (lg.ev=lg.ev||{})[t.dataset.liteev] = fromMins(liteNowM()); if(t.dataset.liteev==="wake"){ const D = (S.dayOver=S.dayOver||{}); (D[key]=D[key]||{}).wake = lg.ev.wake; } save(); render(); toast((t.dataset.liteev==="wake"?"Good morning":"Good night")+". Wrong time? Tap the time under the buttons to change it, or Undo."); return true; }
+  if(t.dataset.liteev){ const lg = dayLog(key); (lg.ev=lg.ev||{})[t.dataset.liteev] = fromMins(liteNowM()); if(t.dataset.liteev==="wake"){ const D = (S.dayOver=S.dayOver||{}); (D[key]=D[key]||{}).wake = lg.ev.wake; } save(); render(); toast((t.dataset.liteev==="wake"?"Good morning":"Good night")+". Wrong time? Tap the time under the buttons to change it, or × to undo."); return true; }
   if(t.dataset.liteclosed){ const lg = dayLog(key); (lg.ev=lg.ev||{}).closed = fromMins(liteNowM()); liteKitchen(key, true); save(); render(); toast("Kitchen closed. Ticked in the full app too."); return true; }
   if(t.dataset.liteunev){ const lg = dayLog(key); if(t.dataset.liteunev==="wake" && S.dayOver && S.dayOver[key] && lg.ev && S.dayOver[key].wake===lg.ev.wake) delete S.dayOver[key].wake; if(lg.ev) delete lg.ev[t.dataset.liteunev]; if(t.dataset.liteunev==="closed") liteKitchen(key, false); if(QM_DONE[t.dataset.liteunev] && !(lg.ate||[]).some(a=>a.m===t.dataset.liteunev)) delete lg.done[QM_DONE[t.dataset.liteunev]]; save(); render(); return true; }
   if(t.dataset.liteeat){ const ev = (S.log[key]||{}).ev||{}; LITE = {eat:(LITE_MEALS.find(([m])=>!ev[m])||["s"])[0], pick:{}, other:"", meal:"", edit:-1, time:"", day:(key===ymd(new Date())?"":key)}; render(); window.scrollTo(0,0); return true; }
