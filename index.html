@@ -171,8 +171,9 @@ table.rep th{color:var(--muted);font-weight:700}
 "use strict";
 const LS_KEY = "dh-me-v1";
 
-const APP_VERSION = "1.67.0";
+const APP_VERSION = "1.68.0";
 const CHANGES = [
+  {v:"1.68.0", date:"2026-12-01", items:["Supplements & routine: each item has When, without a clock time (On waking, meals, Sunset, Bedtime), the same as on Lite.","A new supplement no longer starts as Waiting on provider."]},
   {v:"1.67.0", date:"2026-12-01", items:["New page under More: Since my last visit. Shows how often you took each supplement and did each routine step, what you ate, changes you made and notes, from the day after your last visit. Print, save as PDF or download as text."]},
   {v:"1.66.0", date:"2026-12-01", items:["If the app opens on Quick or Lite, Today on the bottom bar goes there too. The full Today is still the Today tab at the top."]},
   {v:"1.65.2", date:"2026-12-01", items:["Remove buttons on Supplements & routine are back to how they looked before."]},
@@ -2450,6 +2451,13 @@ function nudgeItem(key){ const [kind,id] = [key.slice(0,key.indexOf(":")), key.s
 
 
 const EDIT_OPEN = new Set();
+
+function momentsHtml(x){
+  return `<div class="stack" style="gap:4px"><b>When, without a clock time</b>
+    <div class="chips" style="gap:4px 12px">${LITE_ANCHORS.map(([a,n])=>`<label style="display:inline-flex;gap:6px;align-items:center;font-weight:400;margin:0"><input type="checkbox" data-litewhen="${esc(x.id)}:${a}" ${(x.whens||[]).includes(a)?"checked":""}> ${n}</label>`).join("")}</div>
+    <label style="font-weight:400">Timing <select data-liteafter="${esc(x.id)}">${LITE_AFTER.map(([v,n])=>`<option value="${v}" ${(Number(x.afterH)||0)===v?"selected":""}>${n}</option>`).join("")}</select></label>
+    <small class="muted">Tick On waking, a meal, Sunset or Bedtime and Lite shows it when you tap that moment. Leave Times blank if you use these. With no moment and no time, it shows on Lite under Today, whenever it happens.</small></div>`;
+}
 function editSummary(x, extra, off){
   const ts = parseTimes(x.times||""), n = Math.max(1, Math.min(4, Number(x.perDay)||1));
   const when = ts.length ? ts.map(niceTime).join(", ") : (x.whens && x.whens.length && typeof liteWhenSummary==="function") ? liteWhenSummary(x) : (n>1 ? n+" times a day" : "No time set");
@@ -2472,6 +2480,7 @@ function renderSupps(){
       </div>
       ${bad.length?`<div class="warnbox">Couldn't read: ${esc(bad.join(", "))}. Use a form like 8:00 or 6:30pm.</div>`:""}
       <label>Notes<input type="text" id="s-notes-${i}" data-s="${i}" data-f="notes" value="${esc(s.notes)}"></label>
+      ${momentsHtml(s)}
       ${freqHtml(s,i,"s")}
       <div class="row">
         <label class="inline"><input type="checkbox" data-s="${i}" data-f="asNeeded" ${s.asNeeded?"checked":""}> As needed (no reminders)</label>
@@ -2498,6 +2507,7 @@ function renderSupps(){
       </div>
       <label>How<input type="text" id="r-how-${i}" data-r="${i}" data-f="how" value="${esc(r.how)}"></label>
       ${bad.length?`<div class="warnbox">Couldn't read: ${esc(bad.join(", "))}. Use a form like 8:00 or 6:30pm.</div>`:""}
+      ${momentsHtml(r)}
       ${freqHtml(r,i,"r")}
       <small class="muted">${esc(r.notes)}</small>
       <div class="row">
@@ -3075,7 +3085,7 @@ view.addEventListener("click",async e=>{
     return;
   }
   if(t.id==="addRoutine"){ const nid = "r"+Date.now(); EDIT_OPEN.add("r:"+nid); (S.routine=S.routine||[]).push({id:nid, name:"New step", how:"", times:"", days:[], active:true, pending:false, notes:"", where:"home"}); save(); renderSupps(); return; }
-  if(t.id==="addSupp"){ const nid = "s"+Date.now(); EDIT_OPEN.add("s:"+nid); S.supplements.push({id:nid, name:"New supplement", dose:"", times:"", how:"", binder:false, active:true, pending:true, notes:"", where:"home"}); save(); renderSupps(); return; }
+  if(t.id==="addSupp"){ const nid = "s"+Date.now(); EDIT_OPEN.add("s:"+nid); S.supplements.push({id:nid, name:"New supplement", dose:"", times:"", how:"", binder:false, active:true, pending:false, notes:"", where:"home"}); save(); renderSupps(); return; }
   if(t.id==="notifyBtn"){
     try{ const p = await Notification.requestPermission(); toast(p==="granted"?"Reminders on while this page is open":"This browser blocked reminders"); }
     catch(_){ toast("This browser can't show reminders here"); }
