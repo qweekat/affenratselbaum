@@ -75,6 +75,9 @@ textarea { width: 100%; min-height: 160px; resize: vertical; }
 .checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 2px 12px; }
 .checks label { display: flex; gap: 8px; align-items: flex-start; padding: 4px 2px; cursor: pointer; border-radius: 6px; }
 .checks label:hover { background: var(--sunk); }
+.wdot { width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; vertical-align: middle; cursor: pointer; background: var(--note); margin-left: 4px; }
+.wdot.avoid { background: var(--bad); } .wdot.ask, .wdot.limit { background: var(--warn); }
+.wbox { display: grid; gap: 6px; margin-top: 6px; }
 .pedit { display: grid; gap: 6px; margin-top: 6px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; }
 .prow { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .checks input { margin-top: 4px; accent-color: var(--accent); width: 16px; height: 16px; flex: none; }
@@ -408,7 +411,7 @@ async function readLabelOnPhone(blob, el){
     ['limit', 'agave(?: syrup| nectar)?', 'Agave syrup', 'Mostly fructose, which the liver turns into fat. Sweeten with berries or a little ripe persimmon instead. Agave inulin is different and fine.'],
     ['limit', 'date (?:syrup|sugar)', 'Date syrup', 'Keep it rare. Break the Mold lists sweets as Tier 1.'],
     ['avoid', 'juices?|nectar(?!ines?)','Fruit juice', 'Break the Mold avoids fruit juice, and it\'s hard on the liver. Lime juice is fine.'],
-    ['avoid', '(?<!baking )sodas?|soft drinks?|sweet tea|energy drinks?|sports drinks?|colas?', 'Sweetened drinks', 'Break the Mold avoids anything sweetened.'],
+    ['avoid', '(?<!baking |club )sodas?(?! water)|soft drinks?|sweet tea|energy drinks?|sports drinks?|colas?', 'Sweetened drinks', 'Break the Mold avoids anything sweetened.'],
     ['avoid', 'ghee|butter', 'Butter', 'Your plan swaps butter for 1 to 2 tsp of olive oil.'],
     ['avoid', 'lentils?|dal|dhal', 'Lentils', 'They bother your gut. Chickpeas or black beans instead.'],
     ['avoid', 'monk ?fruit|luo han guo', 'Monk fruit', 'Hard on your gut. Watch for it in "zero sugar" blends.'],
@@ -450,7 +453,7 @@ async function readLabelOnPhone(blob, el){
 var HH = (function(){
   "use strict";
   // Starter lists, filled in at build time from the checker: {id:{name, avoid:[...], ok:[...]}}
-  var PACKS = {"blood_sugar": {"name": "Blood sugar", "avoid": ["sodas?|soft drinks?|sweet tea|energy drinks?|sports drinks?|colas?|lemonade"], "ok": ["sweet potato(?:es)?|blood sugars?|sugar[- ]free|no added sugar|unsweetened"]}, "low_mold": {"name": "Low-mold", "avoid": ["mushrooms?|shiitakes?|portobellos?|cremini|morels?|chanterelles?", "yeast|nutritional yeast|brewer'?s yeast", "vinegar|balsamic|vinaigrettes?|ketchup|bbq sauce|barbecue sauce|hot sauce|sriracha|worcestershire", "pickles?|pickled|relish|capers|sauerkraut|kimchi", "aged cheeses?|cheddar|parmesan|parmigiano|pecorino|romano|gouda|swiss cheese|gruy[e\u00e8]re|brie|camembert|blue cheese|bleu cheese|gorgonzola|roquefort|manchego|provolone|asiago|havarti|colby|monterey jack|pepper jack", "peanuts?(?: butter| oil)?|groundnuts?|pistachios?", "corn(?: tortillas?| chips| syrup| starch| flour| oil)?|cornmeal|cornstarch|polenta|grits|popcorn|masa|hominy|tortilla chips", "dried fruits?|prunes?|raisins?|dates(?! syrup| sugar)|craisins?|fruit leather", "alcohol|wine|beer|liquor|vodka|whiske?y|rum|tequila|cocktails?|sake|hard cider|cider|mead|kombucha|kvass"], "ok": ["cream cheese|fresh mozzarella|black pepper"]}, "gluten_free": {"name": "Gluten-free", "avoid": ["wheat|barley|rye|spelt|farro|semolina|couscous|bulgur|seitan|malt(?:ed)?|durum"], "ok": ["gluten[- ]free|buckwheat"]}, "low_arginine": {"name": "Low-arginine", "avoid": ["nuts?|nut butters?|almonds?|walnuts?|cashews?|pecans?|hazelnuts?|filberts?|pistachios?|brazil nuts?|macadamias?|pine nuts?|peanuts?(?: butter)?|trail mix", "chia(?: seeds?)?|flax(?:seeds?)?|ground flax|linseeds?|sesame(?: seeds?| oil)?|tahini|pumpkin seeds?|pepitas?|sunflower seeds?|hemp(?: seeds?| hearts)?", "beans?|chickpeas?|garbanzos?|hummus|falafel|lentils?|dal|dhal|split peas?|edamame|soy(?:beans?| milk| protein)?|tofu|tempeh|mung(?: beans?| bean noodles?)?|bean noodles?|bean pasta|lentil pasta|chickpea pasta|edamame (?:noodles?|pasta)", "chocolate|cacao|cocoa"], "ok": ["green beans?|string beans?|wax beans?|coffee beans?|vanilla beans?|cocoa butter|nut[- ]free|peanut[- ]free"]}, "medicines": {"name": "Medicine and food warnings", "avoid": [], "ok": []}};
+  var PACKS = {"blood_sugar": {"name": "Blood sugar", "avoid": ["(?<!baking |club )sodas?(?! water)|soft drinks?|sweet tea|energy drinks?|sports drinks?|colas?|lemonade"], "ok": ["sweet potato(?:es)?|blood sugars?|sugar[- ]free|no added sugar|unsweetened"]}, "low_mold": {"name": "Low-mold", "avoid": ["mushrooms?|shiitakes?|portobellos?|cremini|morels?|chanterelles?", "yeast|nutritional yeast|brewer'?s yeast", "vinegar|balsamic|vinaigrettes?|ketchup|bbq sauce|barbecue sauce|hot sauce|sriracha|worcestershire", "pickles?|pickled|relish|capers|sauerkraut|kimchi", "aged cheeses?|cheddar|parmesan|parmigiano|pecorino|romano|gouda|swiss cheese|gruy[e\u00e8]re|brie|camembert|blue cheese|bleu cheese|gorgonzola|roquefort|manchego|provolone|asiago|havarti|colby|monterey jack|pepper jack", "peanuts?(?: butter| oil)?|groundnuts?|pistachios?", "corn(?: tortillas?| chips| syrup| starch| flour| oil)?|cornmeal|cornstarch|polenta|grits|popcorn|masa|hominy|tortilla chips", "dried fruits?|prunes?|raisins?|dates(?! syrup| sugar)|craisins?|fruit leather", "alcohol|wine|beer|liquor|vodka|whiske?y|rum|tequila|cocktails?|sake|hard cider|cider|mead|kombucha|kvass"], "ok": ["cream cheese|fresh mozzarella|black pepper"]}, "gluten_free": {"name": "Gluten-free", "avoid": ["wheat|barley|rye|spelt|farro|semolina|couscous|bulgur|seitan|malt(?:ed)?|durum"], "ok": ["gluten[- ]free|buckwheat"]}, "low_arginine": {"name": "Low-arginine", "avoid": ["nuts?|nut butters?|almonds?|walnuts?|cashews?|pecans?|hazelnuts?|filberts?|pistachios?|brazil nuts?|macadamias?|pine nuts?|peanuts?(?: butter)?|trail mix", "chia(?: seeds?)?|flax(?:seeds?)?|ground flax|linseeds?|sesame(?: seeds?| oil)?|tahini|pumpkin seeds?|pepitas?|sunflower seeds?|hemp(?: seeds?| hearts)?", "beans?|chickpeas?|garbanzos?|hummus|falafel|lentils?|dal|dhal|split peas?|edamame|soy(?:beans?| milk| protein)?|tofu|tempeh|mung(?: beans?| bean noodles?)?|bean noodles?|bean pasta|lentil pasta|chickpea pasta|edamame (?:noodles?|pasta)", "chocolate|cacao|cocoa"], "ok": ["green beans?|string beans?|wax beans?|coffee beans?|vanilla beans?|cocoa butter|nut[- ]free|peanut[- ]free"]}, "medicines": {"name": "Medicine and food warnings", "avoid": [], "ok": []}};
   // Quick picks for a person's rules: [id, name, pattern, sources]. Patterns are matched whole-word, any case.
   var PRESETS = [
     ["hot","Chili and hot spice","jalape(?:n|ñ)os?|serranos?|habaneros?|poblanos?|anaheims?|cayenne|chipotles?|chil(?:e|i|ies|is|es)(?: powder| flakes| oil| sauce| crisp)?|red pepper flakes|crushed red pepper|pepper flakes|hot sauces?|sriracha|harissa|gochujang|sambal|hot peppers?|hot curry|wasabi|horseradish",[]],
@@ -1511,7 +1514,7 @@ var HH = (function(){
 
   // ---------- 1. Pantry ----------
   // Items you added show just the name; "edit" opens section, label details and remove.
-  const PANTRY_OPEN = new Set();
+  const PANTRY_OPEN = new Set(), WARN_OPEN = new Set();
   function renderPantry() {
     const q = document.getElementById('pantry-search').value.trim().toLowerCase();
     const out = [];
@@ -1523,12 +1526,12 @@ var HH = (function(){
         ${cid === 'cooked' ? '<p class="small muted">Tick what\'s in your freezer or fridge after a cook day. Untick it when the last bag is gone.</p>' : ''}
         ${cid === 'his' ? '<p class="small muted">Only for his plate. Potatoes are Break the Mold Tier 1 for you.</p>' : ''}
         <div class="checks">${items.map(i => {
-          const w = i.custom ? warnFor(i.n + ' ' + (i.label?.ingredients || '')) : null;
+          const w = i.custom ? warnFor(i.n + ' ' + (i.label?.ingredients || '')) : null, wOff = w && (state.warnOff || {})[i.id] === w.text;
           const cov = coveredBy(i.id), as = i.custom ? matchIds(i.n).map(id => ITEM[id] && ITEM[id].n).filter(Boolean) : [];
           return `<label><input type="checkbox" data-item="${i.id}" ${state.pantry[i.id] ? 'checked' : ''}><span>${esc(i.n)}${localNow(i) ? ' <span class="loc">local now</span>' : ''}
-            ${cov ? `<br><span class="small muted">Covered by ${esc(cov.join(', '))}</span>` : ''}${!i.custom ? labelLine(i.label) : ''}${w ? `<br><span class="warn-line ${w.lvl}">${esc(w.text)}</span>` : ''}
+            ${cov ? `<br><span class="small muted">Covered by ${esc(cov.join(', '))}</span>` : ''}${!i.custom ? labelLine(i.label) : ''}${w && !wOff ? ` <button class="wdot ${w.lvl}" data-wdot="${i.id}" aria-expanded="${WARN_OPEN.has(i.id)}" aria-label="Food warning for ${esc(i.n)}"></button>` : ''}${w && !wOff && WARN_OPEN.has(i.id) ? `<span class="wbox"><span class="warn-line ${w.lvl}">${esc(w.text)}</span><button class="btn ghost sm" data-woff="${i.id}">Not a problem, hide it</button></span>` : ''}
             ${i.custom ? ` <button class="btn ghost sm" data-open-custom="${i.id}" aria-expanded="${PANTRY_OPEN.has(i.id)}" aria-label="Edit ${esc(i.n)}">${PANTRY_OPEN.has(i.id) ? 'done' : 'edit'}</button>` : ''}
-            ${i.custom && PANTRY_OPEN.has(i.id) ? `<span class="pedit">${as.length ? `<span class="small muted">Counts as ${esc(as.join(', '))}</span><br>` : ''}${labelLine(i.label).replace(/^<br>/, '')}
+            ${i.custom && PANTRY_OPEN.has(i.id) ? `<span class="pedit">${wOff ? `<span class="prow"><span class="small muted">Warning hidden: ${esc(w.text)}</span> <button class="btn ghost sm" data-won="${i.id}">show it again</button></span>` : ''}${as.length ? `<span class="small muted">Counts as ${esc(as.join(', '))}</span><br>` : ''}${labelLine(i.label).replace(/^<br>/, '')}
               <span class="prow">Section <select class="sm" data-move-custom="${i.id}" aria-label="Move ${esc(i.n)} to another section">${CATS.filter(([id]) => id !== 'cooked').map(([id, n]) => `<option value="${id}" ${id === i.c ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></span>
               <span class="prow"><button class="btn ghost sm" data-edit-custom="${i.id}">label details</button> <button class="btn ghost sm" data-del-custom="${i.id}" aria-label="Remove ${esc(i.n)}">remove</button></span></span>` : ''}</span></label>`;
         }).join('')}</div></div>`);
@@ -1545,6 +1548,15 @@ var HH = (function(){
     save(); renderCounts();
   });
   document.getElementById('pantry-groups').addEventListener('click', e => {
+    const wd = e.target.dataset.wdot, wo = e.target.dataset.woff, wn = e.target.dataset.won;
+    if (wd) { e.preventDefault(); if (WARN_OPEN.has(wd)) WARN_OPEN.delete(wd); else WARN_OPEN.add(wd); renderPantry(); return; }
+    if (wo || wn) { e.preventDefault(); const c = state.custom.find(x => x.id === (wo || wn)); if (!c) return;
+      state.warnOff = state.warnOff || {};
+      // Hidden for this item and this exact warning; a different warning (say, after editing its ingredients) shows again.
+      if (wo) { const w = warnFor(c.n + ' ' + (c.label?.ingredients || '')); if (w) state.warnOff[c.id] = w.text; WARN_OPEN.delete(c.id); toast(`Warning hidden for ${c.n}. Undo under edit.`); }
+      else delete state.warnOff[c.id];
+      save(); renderPantry(); return; }
+    if (e.target.closest('.wbox')) { e.preventDefault(); return; }
     const op = e.target.dataset.openCustom;
     if (op) { e.preventDefault(); if (PANTRY_OPEN.has(op)) PANTRY_OPEN.delete(op); else PANTRY_OPEN.add(op); renderPantry(); return; }
     if (e.target.closest('.pedit') && !/^(BUTTON|SELECT|OPTION)$/.test(e.target.tagName)) { e.preventDefault(); }
