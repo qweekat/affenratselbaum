@@ -75,6 +75,8 @@ textarea { width: 100%; min-height: 160px; resize: vertical; }
 .checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 2px 12px; }
 .checks label { display: flex; gap: 8px; align-items: flex-start; padding: 4px 2px; cursor: pointer; border-radius: 6px; }
 .checks label:hover { background: var(--sunk); }
+.pedit { display: grid; gap: 6px; margin-top: 6px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; }
+.prow { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .checks input { margin-top: 4px; accent-color: var(--accent); width: 16px; height: 16px; flex: none; }
 #label-form .checks { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
 #label-form .checks input[type=text] { width: 100%; height: auto; margin-top: 0; box-sizing: border-box; }
@@ -1508,6 +1510,8 @@ var HH = (function(){
   }
 
   // ---------- 1. Pantry ----------
+  // Items you added show just the name; "edit" opens section, label details and remove.
+  const PANTRY_OPEN = new Set();
   function renderPantry() {
     const q = document.getElementById('pantry-search').value.trim().toLowerCase();
     const out = [];
@@ -1522,9 +1526,11 @@ var HH = (function(){
           const w = i.custom ? warnFor(i.n + ' ' + (i.label?.ingredients || '')) : null;
           const cov = coveredBy(i.id), as = i.custom ? matchIds(i.n).map(id => ITEM[id] && ITEM[id].n).filter(Boolean) : [];
           return `<label><input type="checkbox" data-item="${i.id}" ${state.pantry[i.id] ? 'checked' : ''}><span>${esc(i.n)}${localNow(i) ? ' <span class="loc">local now</span>' : ''}
-            ${cov ? `<br><span class="small muted">Covered by ${esc(cov.join(', '))}</span>` : ''}${as.length ? `<br><span class="small muted">Counts as ${esc(as.join(', '))}</span>` : ''}
-            ${labelLine(i.label)}${w ? `<br><span class="warn-line ${w.lvl}">${esc(w.text)}</span>` : ''}
-            ${i.custom ? ` <select class="sm" data-move-custom="${i.id}" aria-label="Move ${esc(i.n)} to another section">${CATS.filter(([id]) => id !== 'cooked').map(([id, n]) => `<option value="${id}" ${id === i.c ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select> <button class="btn ghost sm" data-edit-custom="${i.id}" aria-label="Edit ${esc(i.n)}">edit</button> <button class="btn ghost sm" data-del-custom="${i.id}" aria-label="Remove ${esc(i.n)}">remove</button>` : ''}</span></label>`;
+            ${cov ? `<br><span class="small muted">Covered by ${esc(cov.join(', '))}</span>` : ''}${!i.custom ? labelLine(i.label) : ''}${w ? `<br><span class="warn-line ${w.lvl}">${esc(w.text)}</span>` : ''}
+            ${i.custom ? ` <button class="btn ghost sm" data-open-custom="${i.id}" aria-expanded="${PANTRY_OPEN.has(i.id)}" aria-label="Edit ${esc(i.n)}">${PANTRY_OPEN.has(i.id) ? 'done' : 'edit'}</button>` : ''}
+            ${i.custom && PANTRY_OPEN.has(i.id) ? `<span class="pedit">${as.length ? `<span class="small muted">Counts as ${esc(as.join(', '))}</span><br>` : ''}${labelLine(i.label).replace(/^<br>/, '')}
+              <span class="prow">Section <select class="sm" data-move-custom="${i.id}" aria-label="Move ${esc(i.n)} to another section">${CATS.filter(([id]) => id !== 'cooked').map(([id, n]) => `<option value="${id}" ${id === i.c ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></span>
+              <span class="prow"><button class="btn ghost sm" data-edit-custom="${i.id}">label details</button> <button class="btn ghost sm" data-del-custom="${i.id}" aria-label="Remove ${esc(i.n)}">remove</button></span></span>` : ''}</span></label>`;
         }).join('')}</div></div>`);
     }
     document.getElementById('pantry-groups').innerHTML = out.join('') || '<p class="empty">Nothing matches.</p>';
@@ -1539,6 +1545,9 @@ var HH = (function(){
     save(); renderCounts();
   });
   document.getElementById('pantry-groups').addEventListener('click', e => {
+    const op = e.target.dataset.openCustom;
+    if (op) { e.preventDefault(); if (PANTRY_OPEN.has(op)) PANTRY_OPEN.delete(op); else PANTRY_OPEN.add(op); renderPantry(); return; }
+    if (e.target.closest('.pedit') && !/^(BUTTON|SELECT|OPTION)$/.test(e.target.tagName)) { e.preventDefault(); }
     const ed = e.target.dataset.editCustom;
     if (ed) {
       // Open a saved item in the label form, to fill in what the photo missed. Checks run again as you type.
