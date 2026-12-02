@@ -171,8 +171,9 @@ table.rep th{color:var(--muted);font-weight:700}
 "use strict";
 const LS_KEY = "dh-me-v1";
 
-const APP_VERSION = "1.69.0";
+const APP_VERSION = "1.69.1";
 const CHANGES = [
+  {v:"1.69.1", date:"2026-12-02", items:["Lite: the folded routine line is now Today's routine and lists every routine step on Today, including catch-ups, not only the ones missing from Lite."]},
   {v:"1.69.0", date:"2026-12-02", items:["Lite: one folded line, Rest of today's routine, with the routine steps from Today that aren't set to show on Lite. Tap to open and tick."]},
   {v:"1.68.3", date:"2026-12-01", items:["Pantry and meal checker: gluten free, dairy-free, free of soy, no added sugar, without eggs and the like no longer trigger a warning for the food that's left out."]},
   {v:"1.68.2", date:"2026-12-01", items:["Pantry: food warnings on items you added are a colored dot. Tap it for the full warning, or hide a warning that's wrong for that item.","Baking soda, club soda and soda water no longer count as soda."]},
@@ -1965,10 +1966,10 @@ document.addEventListener("toggle", e=>{ const d = e.target; if(d && d.dataset &
 function liteRestHtml(key){
   if(typeof qRow!=="function") return "";
   const {timed, untimed} = itemsFor(parseYmd(key)), lg = {done:(S.log[key]||{}).done||{}};
-  const rest = [...timed, ...untimed].filter(i=>{ if(i.kind!=="routine") return false; const r = (S.routine||[]).find(x=>i.id==="rt:"+x.id || i.id.startsWith("rt:"+x.id+":")); return r && !showIn(r,"Lite"); });
+  const rest = [...timed, ...untimed].filter(i=>i.kind==="routine" && !i.skip);
   if(!rest.length) return "";
   const left = rest.filter(i=>!lg.done[i.id]).length;
-  return `<details class="panel" data-literest="1" ${LITE_REST_OPEN?"open":""}><summary><b>Rest of today's routine</b> <small class="muted">${left?left+" left":"all done"}</small></summary><div class="qlist" style="margin-top:8px">${rest.map(i=>qRow(i,key,lg)).join("")}</div></details>`;
+  return `<details class="panel" data-literest="1" ${LITE_REST_OPEN?"open":""}><summary><b>Today's routine</b> <small class="muted">${left?left+" left":"all done"}</small></summary><div class="qlist" style="margin-top:8px">${rest.map(i=>qRow(i,key,lg)).join("")}</div></details>`;
 }
 function liteWhy(x){ return x.a ? (x.h ? (LITE_AFTER.find(v=>v[0]===x.h)||[0,Math.abs(x.h)+(x.h<0?" h before":" h after")])[1]+" "+liteName(x.a).toLowerCase()+(x.h<0&&x.due!=null?" (around "+niceTime(fromMins(x.due))+")":"") : (x.a==="wake"||x.a==="bed" ? liteName(x.a).toLowerCase() : x.a==="sunset" ? "at sunset" : "with "+liteName(x.a).toLowerCase())) : "any time today"; }
 function liteIn(m){ const n = Math.max(0, m - liteNowM()), h = Math.floor(n/60); return "in "+(h?h+" h ":"")+(n%60)+" min"; }
