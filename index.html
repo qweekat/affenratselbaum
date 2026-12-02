@@ -171,8 +171,9 @@ table.rep th{color:var(--muted);font-weight:700}
 "use strict";
 const LS_KEY = "dh-me-v1";
 
-const APP_VERSION = "1.70.1";
+const APP_VERSION = "1.70.2";
 const CHANGES = [
+  {v:"1.70.2", date:"2026-12-02", items:["Lite: Kitchen closes no longer shows twice. It's the Done eating for today button at the top."]},
   {v:"1.70.1", date:"2026-12-02", items:["Notes: Your notes folds to one line with how many there are. Tap to open."]},
   {v:"1.70.0", date:"2026-12-02", items:["New under More: After a visit. One page to write down answers to your questions, supplement and medicine changes, new ones (start now or later), to-dos and your next visit. Saving it also starts Since my last visit over."]},
   {v:"1.69.7", date:"2026-12-02", items:["Update files can add a supplement or medicine, a visit, a to-do and a food rule."]},
@@ -1987,7 +1988,7 @@ function liteRestHtml(key){
   const {timed, untimed} = itemsFor(parseYmd(key)), lg = {done:(S.log[key]||{}).done||{}};
   const rest = [...timed, ...untimed].filter(i=>{ if(i.kind!=="routine" || i.skip) return false;
     const rid = i.routineId || ((/^rt:([^:]+)/.exec(i.id)||[])[1]), r = (S.routine||[]).find(x=>x.id===rid);
-    return r && !showIn(r,"Lite"); });
+    return r && r.id!=="fast" && !showIn(r,"Lite"); }); 
   const left = rest.filter(i=>!lg.done[i.id]);
   if(!left.length) return "";
   return `<details class="panel" data-literest="1" ${LITE_REST_OPEN?"open":""}><summary><b>Rest of today's routine</b> <small class="muted">${left.length} left</small></summary><div class="qlist" style="margin-top:8px">${left.map(i=>qRow(i,key,lg)).join("")}</div></details>`;
