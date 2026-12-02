@@ -171,8 +171,9 @@ table.rep th{color:var(--muted);font-weight:700}
 "use strict";
 const LS_KEY = "dh-me-v1";
 
-const APP_VERSION = "1.69.4";
+const APP_VERSION = "1.69.5";
 const CHANGES = [
+  {v:"1.69.5", date:"2026-12-02", items:["Changing the Kitchen closes time on Today changes Kitchen closed on Lite, and the other way around."]},
   {v:"1.69.4", date:"2026-12-02", items:["Lite: Eaten today and Today, whenever it happens fold to one line. Tap to open."]},
   {v:"1.69.3", date:"2026-12-02", items:["Lite: Rest of today's routine hides steps once they're ticked, and goes away when they're all done."]},
   {v:"1.69.2", date:"2026-12-02", items:["Lite: back to Rest of today's routine, with only the routine steps that aren't already on Lite (plus a catch-up for one you missed)."]},
@@ -1616,6 +1617,13 @@ function waterSync(key){
   for(const i of [...ws].reverse()){ if(have<=n) break; if(lg.done[i.id]){ delete lg.done[i.id]; have--; } }
 }
 
+
+function closedSync(key, time){
+  const it = itemsFor(parseYmd(key), true).timed.find(x=>x.id.startsWith("rt:fast")); if(!it) return;
+  const D = (S.dayOver=S.dayOver||{}), o = D[key] = D[key]||{}; o.items = o.items||{};
+  if(time && time!==it.time) o.items[it.id] = Object.assign({}, o.items[it.id], {time}); else if(o.items[it.id]){ delete o.items[it.id].time; if(!Object.keys(o.items[it.id]).length) delete o.items[it.id]; }
+  if(!Object.keys(o.items).length) delete o.items; if(!Object.keys(o).length) delete D[key];
+}
 function syncFromTick(key, id, on){
   const lg = dayLog(key), ev = lg.ev = lg.ev||{}, now = fromMins(new Date().getHours()*60+new Date().getMinutes());
   const slot = id==="snack" ? "s" : /^meal:[bld]$/.test(id) ? id.slice(5) : "";
@@ -2152,7 +2160,7 @@ function liteClick(t){
   return false;
 }
 function liteChange(t){
-  if(t.dataset.liteevtime){ const a = t.dataset.liteevtime, key = LITE.day || ymd(new Date()), lg = dayLog(key); if(!t.value) return true; (lg.ev=lg.ev||{})[a] = t.value; if(a==="wake"){ const D = (S.dayOver=S.dayOver||{}); (D[key]=D[key]||{}).wake = t.value; } save(); render(); toast("Changed to "+niceTime(t.value)); return true; }
+  if(t.dataset.liteevtime){ const a = t.dataset.liteevtime, key = LITE.day || ymd(new Date()), lg = dayLog(key); if(!t.value) return true; (lg.ev=lg.ev||{})[a] = t.value; if(a==="wake"){ const D = (S.dayOver=S.dayOver||{}); (D[key]=D[key]||{}).wake = t.value; } if(a==="closed") closedSync(key, t.value); save(); render(); toast("Changed to "+niceTime(t.value)); return true; }
   if(t.dataset.alert){ S[t.dataset.alert] = t.checked; save(); return true; }
   if(t.dataset.liteq){ const v = Number(t.value); if(v>0) LITE.pick[t.dataset.liteq] = v; LITE.other = (document.getElementById("lite-other")||{}).value||""; render(); return true; }
   if(t.dataset.litewhen){ const [sid,a] = t.dataset.litewhen.split(":"), s = S.supplements.find(x=>x.id===sid) || (S.routine||[]).find(x=>x.id===sid); if(!s) return true;
@@ -3018,6 +3026,7 @@ view.addEventListener("click",async e=>{
       const rec = {}; if(time && time!==base.time) rec.time = time; if(did) rec.did = did; if(skip) rec.skip = true;
       if(did && did!==(it&&it.did)) (S.notes=S.notes||[]).push({id:"n"+Date.now(), about:(it?it.title:id).replace(/^[^:]+: /,""), feel:"", date:key, time:time||"", text:"Did instead: "+did});
       if(Object.keys(rec).length) o.items[id] = rec; else delete o.items[id];
+      if(id.startsWith("rt:fast") && time){ const lg = dayLog(key); if(lg.ev && lg.ev.closed) lg.ev.closed = time; }
     }
     if(!Object.keys(o.items).length) delete o.items;
     if(!Object.keys(o).length) delete D[key];
