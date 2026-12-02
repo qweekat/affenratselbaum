@@ -171,8 +171,9 @@ table.rep th{color:var(--muted);font-weight:700}
 "use strict";
 const LS_KEY = "dh-me-v1";
 
-const APP_VERSION = "1.69.5";
+const APP_VERSION = "1.69.6";
 const CHANGES = [
+  {v:"1.69.6", date:"2026-12-02", items:["As needed folds to one line, with how many you've taken today. Tap to open."]},
   {v:"1.69.5", date:"2026-12-02", items:["Changing the Kitchen closes time on Today changes Kitchen closed on Lite, and the other way around."]},
   {v:"1.69.4", date:"2026-12-02", items:["Lite: Eaten today and Today, whenever it happens fold to one line. Tap to open."]},
   {v:"1.69.3", date:"2026-12-02", items:["Lite: Rest of today's routine hides steps once they're ticked, and goes away when they're all done."]},
@@ -1656,12 +1657,13 @@ function feelHtml(key, lg){
 function prnHtml(key, lg){
   const list = S.supplements.filter(s=>s.active && s.asNeeded); if(!list.length) return "";
   const taken = lg.prn||[];
-  return `<section class="panel"><h2>As needed</h2><div class="stack" style="gap:10px">${list.map(s=>{
+  const n = taken.filter(x=>list.some(s=>s.id===x.id)).length;
+  return `<details class="panel" data-litefold="prn" ${typeof LITE_FOLDS!=="undefined"&&LITE_FOLDS.has("prn")?"open":""}><summary><b>As needed</b> <small class="muted">${n?"taken "+n+" today":"none today"}</small></summary><div class="stack" style="gap:10px;margin-top:8px">${list.map(s=>{
     const mine = taken.filter(x=>x.id===s.id), max = Number(s.maxPerDay)||0, full = max>0 && mine.length>=max;
     return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div><b>${esc(s.name)}</b>${s.dose?` <small class="muted">${esc(s.dose)}</small>`:""}<br>
       <small class="muted">${mine.length?"Taken "+mine.length+(max?" of "+max:"")+" today: "+mine.map(x=>niceTime(x.t)).join(", "):(max?"Up to "+max+" a day. Not taken today.":"Not taken today.")}</small>
       ${full?`<br><small style="color:var(--rust,#a4462e)"><b>That's your most for today.</b></small>`:""}</div>
-      <div class="chips" style="gap:8px"><button class="btn ${full?"ghost":""}" data-prn="${esc(s.id)}" data-day="${key}">${full?"Took another":"Took it"}</button>${mine.length?`<button class="linkbtn" data-prnundo="${esc(s.id)}" data-day="${key}">Undo</button>`:""}</div></div>`; }).join("")}</div></section>`;
+      <div class="chips" style="gap:8px"><button class="btn ${full?"ghost":""}" data-prn="${esc(s.id)}" data-day="${key}">${full?"Took another":"Took it"}</button>${mine.length?`<button class="linkbtn" data-prnundo="${esc(s.id)}" data-day="${key}">Undo</button>`:""}</div></div>`; }).join("")}</div></details>`;
 }
 
 let QM = null;
