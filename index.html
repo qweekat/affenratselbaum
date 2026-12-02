@@ -171,8 +171,9 @@ table.rep th{color:var(--muted);font-weight:700}
 "use strict";
 const LS_KEY = "dh-me-v1";
 
-const APP_VERSION = "1.69.6";
+const APP_VERSION = "1.69.7";
 const CHANGES = [
+  {v:"1.69.7", date:"2026-12-02", items:["Update files can add a supplement or medicine, a visit, a to-do and a food rule."]},
   {v:"1.69.6", date:"2026-12-02", items:["As needed folds to one line, with how many you've taken today. Tap to open."]},
   {v:"1.69.5", date:"2026-12-02", items:["Changing the Kitchen closes time on Today changes Kitchen closed on Lite, and the other way around."]},
   {v:"1.69.4", date:"2026-12-02", items:["Lite: Eaten today and Today, whenever it happens fold to one line. Tap to open."]},
@@ -2225,6 +2226,10 @@ function applyUpdate(u){
   S.rules = S.rules || {};
   for(const [k,c] of Object.entries(u.rules||{})){ const cur = S.rules[k] ?? null; if(!c.onlyIf || c.onlyIf.some(v=>v===cur || (v!=null && cur!=null && Number(v)===Number(cur)))){ S.rules[k] = c.to; n++; } }
   for(const d of (u.doctor||[])){ const q = (S.doctor||[]).find(q=>(q.text||"").toLowerCase().includes(String(d.match).toLowerCase())); if(q && !q.answer){ q.answer = d.answer; if(d.status) q.status = d.status; n++; } }
+  for(const x of (u.addSupplements||[])) if(x.id && !S.supplements.some(y=>y.id===x.id)){ S.supplements.push(Object.assign({dose:"", times:"", how:"", binder:false, active:false, pending:false, notes:"", where:"home"}, x)); n++; }
+  for(const v of (u.addVisits||[])) if(v.id && !(S.visits||[]).some(y=>y.id===v.id)){ (S.visits=S.visits||[]).push(v); n++; }
+  for(const x of (u.addTodo||[])) if(x.id && !(S.todo||[]).some(y=>y.id===x.id)){ (S.todo=S.todo||[]).push(x); n++; }
+  for(const x of (u.addRules||[])) if(x.word && !((S.rules.extra||[]).some(y=>y.word===x.word))){ (S.rules.extra=S.rules.extra||[]).push(x); n++; }
   const hq = new Set((S.doctor||[]).map(q=>q.id));
   for(const q of (u.addDoctor||[])) if(!hq.has(q.id)){ (S.doctor=S.doctor||[]).push(Object.assign({answer:"", added:ymd(new Date())}, q)); n++; }
   if(u.id) S.updatesApplied[u.id] = ymd(new Date());
