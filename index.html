@@ -171,8 +171,9 @@ table.rep th{color:var(--muted);font-weight:700}
 "use strict";
 const LS_KEY = "dh-me-v1";
 
-const APP_VERSION = "1.69.3";
+const APP_VERSION = "1.69.4";
 const CHANGES = [
+  {v:"1.69.4", date:"2026-12-02", items:["Lite: Eaten today and Today, whenever it happens fold to one line. Tap to open."]},
   {v:"1.69.3", date:"2026-12-02", items:["Lite: Rest of today's routine hides steps once they're ticked, and goes away when they're all done."]},
   {v:"1.69.2", date:"2026-12-02", items:["Lite: back to Rest of today's routine, with only the routine steps that aren't already on Lite (plus a catch-up for one you missed)."]},
   {v:"1.69.1", date:"2026-12-02", items:["Lite: the folded routine line is now Today's routine and lists every routine step on Today, including catch-ups, not only the ones missing from Lite."]},
@@ -1909,12 +1910,15 @@ function liteMealOpts(slot){
   if(i>=0) all[0] = [all[0][0], all[0][1]+" (planned)"];
   return all;
 }
+
+const LITE_FOLDS = new Set();
+document.addEventListener("toggle", e=>{ const d = e.target; if(d && d.dataset && d.dataset.litefold){ if(d.open) LITE_FOLDS.add(d.dataset.litefold); else LITE_FOLDS.delete(d.dataset.litefold); } }, true);
 function ateListHtml(key, panel){
   const lg = S.log[key]||{}, ate = lg.ate||[];
   if(!ate.length) return "";
   const rows = ate.map((a,i)=>`<div class="lrow"><div><b>${esc((LITE_MEALS.find(m=>m[0]===a.m)||[0,"Meal"])[1])}</b> <small class="muted">${niceTime(a.t)}</small><br><small>${esc(a.items.map(x=>x.n+qLabel(x.q)).join(", ")||"(nothing listed)")}</small></div><span class="chips" style="gap:10px"><button class="linkbtn" data-liteedit="${i}" data-day="${key}">Edit</button><button class="linkbtn" data-liteatedel="${i}" data-day="${key}">Remove</button></span></div>`).join("");
   const lbl = key===ymd(new Date()) ? "Eaten today" : "Eaten that day";
-  return panel ? `<section class="panel"><h2>${lbl}</h2>${rows}</section>` : `<div class="stack" style="gap:4px"><b>${lbl}</b>${rows}</div>`;
+  return panel ? `<details class="panel" data-litefold="ate" ${LITE_FOLDS.has("ate")?"open":""}><summary><b>${lbl}</b> <small class="muted">${ate.length}</small></summary>${rows}</details>` : `<div class="stack" style="gap:4px"><b>${lbl}</b>${rows}</div>`;
 }
 const liteSavedMeal = ()=> LITE.meal ? (S.myMeals||[]).find(m=>m.id===LITE.meal && (m.items||[]).length) : null;
 const liteItems = ()=>{ const plist = pantryList(); return Object.entries(LITE.pick).map(([id,q])=>({id: id.startsWith("n:")?"":id, n:liteItemName(id, plist), q})); };
@@ -2060,7 +2064,7 @@ function renderLite(){
     ${liteFeelHtml(key)}
     ${prnHtml(key, lg)}
     ${ateListHtml(key, true)}
-    ${rtAny.length?`<section class="panel"><h2>Today, whenever it happens</h2>${rtAny.map(x=>liteRow(x,key,true)).join("")}</section>`:""}
+    ${rtAny.length?`<details class="panel" data-litefold="any" ${LITE_FOLDS.has("any")?"open":""}><summary><b>Today, whenever it happens</b> <small class="muted">${rtAny.length} left</small></summary>${rtAny.map(x=>liteRow(x,key,true)).join("")}</details>`:""}
     ${unset.length?`<details class="panel"><summary><b>Any time today (${unset.length})</b></summary>${unset.map(x=>liteRow(x,key,true)).join("")}</details>`:""}
     ${liteRestHtml(key)}
     ${liteSetWhenHtml()}
