@@ -281,9 +281,26 @@ function labelClean(text){
   return String(text||"").replace(/[—–]/g,"-")
     .replace(/(\d)[oO](?=\s*m?g\b)/g,"$10").replace(/\b[oO](?=\s*m?g\b)/g,"0").replace(/(\d)[lI](?=\s*m?g\b)/g,"$11");
 }
-function labelGrams(pattern, t){
-  const m = t.match(new RegExp(pattern + "[^\\d\\n]{0,12}" + LABEL_NUM + "\\s*(m?g)?", "i"));
-  return m ? Number(m[1]) : null;
+/* Daily values (FDA), used to tell 5g read as "59" from a real 59 g when the label shows a % next to it. */
+const LABEL_DV = {fat:78, carbs:275, fiber:28, addedSugar:50, protein:50, sodium:2300};
+let LABEL_FIXED = [];
+function labelGrams(pattern, t, key){
+  const m = t.match(new RegExp(pattern + "[^\\d\\n]{0,12}" + LABEL_NUM + "\\s*(m?g|m9|q)?(?:[^\\d\\n%]{0,6}(\\d{1,3})\\s*%)?", "i"));
+  if(!m) return null;
+  let v = Number(m[1]);
+  // No unit after the number and it ends in 9: the 9 is most likely the "g". The % daily value decides when it's there.
+  if(!m[2] && /^\d{2,}$/.test(m[1]) && m[1].endsWith("9")){
+    const short = Number(m[1].slice(0, -1)), dv = LABEL_DV[key], pct = m[3] != null ? Number(m[3]) : null;
+    const pick = (pct != null && dv) ? (Math.abs(short - pct*dv/100) <= Math.abs(v - pct*dv/100) ? short : v) : short;
+    if(pick !== v){ v = pick; LABEL_FIXED.push(key); }
+  }
+  return v;
+}
+/* Strip the stray marks photo reading leaves in an ingredient list. */
+function labelIngClean(s){
+  return String(s||"").replace(/(\w)-\s*\n\s*(\w)/g, "$1$2").replace(/[|~`^*_=<>«»{}\\¢§¥©®™¦°•]+/g, " ")
+    .replace(/\s+/g, " ").replace(/(^|[\s,(])[^A-Za-z0-9\s,()]{1,3}(?=[\s,)]|$)/g, "$1")
+    .replace(/\s+([,.);:])/g, "$1").replace(/([,(])(?=\S)/g, (a,c)=>c===","?", ":c).replace(/,\s*,+/g, ",").replace(/\s+/g, " ").trim().replace(/^[,.;:\s]+|[,;:\s]+$/g, "");
 }
 function labelParse(text){
   const t = labelClean(text), f = {name:""};
@@ -291,16 +308,20 @@ function labelParse(text){
   m = t.match(new RegExp(LABEL_NUM + "\\s*servings?\\s*per\\s*container", "i")) || t.match(new RegExp("servings?\\s*per\\s*container\\s*(?:about\\s*)?" + LABEL_NUM, "i"));
   f.servings = m ? m[1] : "";
   m = t.match(/calories[^\d\n]{0,12}(\d{1,4})/i); f.calories = m ? Number(m[1]) : null;
-  f.fat = labelGrams("total\\s*fat", t);
-  f.sodium = labelGrams("sodium", t);
-  f.carbs = labelGrams("total\\s*carb\\w*\\.?", t);
-  f.fiber = labelGrams("(?:dietary\\s*)?fib(?:er|re)", t);
+  LABEL_FIXED = [];
+  f.fat = labelGrams("total\\s*fat", t, "fat");
+  f.sodium = labelGrams("sodium", t, "sodium");
+  f.carbs = labelGrams("total\\s*carb\\w*\\.?", t, "carbs");
+  f.fiber = labelGrams("(?:dietary\\s*)?fib(?:er|re)", t, "fiber");
   m = t.match(new RegExp("incl(?:udes|\\.)?\\s*" + LABEL_NUM + "\\s*g\\s*(?:of\\s*)?added", "i")); f.addedSugar = m ? Number(m[1]) : null;
-  f.sugar = labelGrams("total\\s*sugars?", t);
-  if(f.sugar===null) f.sugar = labelGrams("(?<!added )sugars?(?!\\s*alcohol)", t);
-  f.protein = labelGrams("protein", t);
+  f.sugar = labelGrams("total\\s*sugars?", t, "sugar");
+  if(f.sugar===null) f.sugar = labelGrams("(?<!added )sugars?(?!\\s*alcohol)", t, "sugar");
+  f.protein = labelGrams("protein", t, "protein");
   m = t.match(/ingredients?\s*[:;.]?\s*([\s\S]+?)(?:\n\s*\n|contains\s*[:;]|allergen|distributed|manufactured|$)/i);
-  return {fields:f, ingredients: m ? m[1].replace(/\s+/g," ").trim() : ""};
+  let ing = m ? m[1] : "";
+  // Only the ingredient list was copied (no "Ingredients:" heading): use all of it when it reads like a list.
+  if(!ing && (t.match(/,/g)||[]).length >= 2 && !/calories|serving|total\s*fat/i.test(t)) ing = t;
+  return {fields:f, ingredients: labelIngClean(ing), fixed: LABEL_FIXED.slice()};
 }
 /* A trailing 9 is often a misread "g" (6g read as 69g). Returns the fields that look off. */
 function labelFix(f){
@@ -322,7 +343,9 @@ function labelResult(texts){
     fields[k] = vals.length ? vals.reduce((a,b)=>vals.filter(v=>v===b).length > vals.filter(v=>v===a).length ? b : a) : (k==="serving"||k==="servings" ? "" : null); }
   const ingredients = runs.map(r=>r.ingredients).reduce((a,b)=>b.length>a.length?b:a, "");
   if(LABEL_KEYS.every(k=>fields[k]===null || fields[k]==="") && !ingredients) return {ok:false, reason:"unreadable"};
-  const suspect = labelFix(fields), missing = LABEL_KEYS.filter(k=>fields[k]===null || fields[k]==="");
+  const suspect = labelFix(fields);
+  for(const r of runs) for(const k of r.fixed || []) if(!suspect.includes(k)) suspect.push(k);
+  const missing = LABEL_KEYS.filter(k=>fields[k]===null || fields[k]==="");
   if(!ingredients) missing.push("ingredients");
   return {ok:true, fields, ingredients, missing, suspect};
 }
@@ -1897,9 +1920,12 @@ var HH = (function(){
   document.getElementById('btn-label-paste').addEventListener('click', () => {
     const el = document.getElementById('label-form');
     el.innerHTML = `<div class="card" style="background:var(--sunk)"><h3>Paste label text</h3>
-      <p class="small muted">On iPhone: open the label photo, press and hold on the text, tap Select All, then Copy. Paste it here.</p>
+      <p class="small muted">On iPhone: open the label photo, press and hold on the text, tap Select All, then Copy. Paste it here. Just the ingredient list is fine too.</p>
       <textarea id="lp-text" style="min-height:120px" aria-label="Label text"></textarea>
       <div class="row"><button class="btn primary" id="btn-lp-read" type="button">Read it</button><button class="btn ghost sm" id="btn-label-cancel" type="button">Cancel</button></div></div>`;
+    // Reads as soon as you paste, so there's nothing else to tap.
+    document.getElementById('lp-text').addEventListener('paste', () => setTimeout(() => document.getElementById('btn-lp-read').click(), 0));
+    document.getElementById('lp-text').focus();
     document.getElementById('btn-lp-read').addEventListener('click', () => {
       const j = labelResult([document.getElementById('lp-text').value]);
       if (!j.ok) { el.insertAdjacentHTML('beforeend', '<p class="warn-line limit">I couldn\'t find label numbers or ingredients in that text.</p>'); return; }
@@ -1934,9 +1960,9 @@ var HH = (function(){
     if (!label) { el.innerHTML = ''; return; }
     el.innerHTML = `<div class="card" style="background:var(--sunk)">
       <h3>${label.editId ? 'Edit ' + esc(label.name || 'this item') : 'Check these against the label'}</h3>
-      <p class="small muted">Photo reading often mixes up numbers, like 5g read as 59 or 0 read as O. Fix anything that looks off, then save.</p>
+      <p class="small muted">Only the name is needed. Numbers help with carb counts, and you can skip any of them. Yellow ones were likely misread (like 5g read as 59), so check those against the label.</p>
       <div class="row"><input type="text" data-lf="name" value="${esc(label.name)}" placeholder="Product name" aria-label="Product name"></div>
-      <div class="checks">${LABEL_FIELDS.map(([k, t, ty]) => `<label style="flex-direction:column;gap:2px;cursor:default"><span class="small ${label.missing.includes(k) || label.suspect.includes(k) ? 'warn-line limit' : 'muted'}">${t}${label.missing.includes(k) ? ' (not found)' : label.suspect.includes(k) ? ' (looks off, check it)' : ''}</span>
+      <div class="checks">${LABEL_FIELDS.map(([k, t, ty]) => `<label style="flex-direction:column;gap:2px;cursor:default"><span class="small ${label.suspect.includes(k) && !label.missing.includes(k) ? 'warn-line limit' : 'muted'}">${t}${label.missing.includes(k) ? ' (not found, fine to skip)' : label.suspect.includes(k) ? ' (check this one)' : ''}</span>
         <input type="text" inputmode="${ty === 'num' ? 'decimal' : 'text'}" data-lf="${k}" value="${esc(label.fields[k] ?? '')}"></label>`).join('')}</div>
       <label class="small muted" for="lf-ing">Ingredients</label>
       <textarea id="lf-ing" data-lf="ingredients" style="min-height:80px">${esc(label.ingredients)}</textarea>
