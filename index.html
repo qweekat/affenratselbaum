@@ -171,8 +171,9 @@ table.rep th{color:var(--muted);font-weight:700}
 "use strict";
 const LS_KEY = "dh-me-v1";
 
-const APP_VERSION = "1.75.0";
+const APP_VERSION = "1.75.1";
 const CHANGES = [
+  {v:"1.75.1", date:"2026-12-02", items:["Lite: the time chips under Eating now show every meal and snack you logged, each at its own time, and changing a chip's time changes that meal.","Eating after Kitchen closed opens the kitchen again, so Done eating for today comes back."]},
   {v:"1.75.0", date:"2026-12-03", items:["Grocery list: Can't get it. Tap it beside an item (in Grocery mode or on the list), then pick what to use instead in every meal, or leave it out. The swap lasts until the item is local again (from your season settings), or 30 days. The new item goes on your list. Undo with back on the list."]},
   {v:"1.74.0", date:"2026-12-03", items:["How today is going: fiber is now in grams, like \"Fiber 18/30 g\". Labels count their grams; other foods use a per-serving estimate. The goal follows your fiber ramp (30 g now), or set your own under Change the goals.","Fiber suggestions show the foods with the most fiber first, with about how many grams each adds."]},
   {v:"1.73.8", date:"2026-12-03", items:["How today is going: foods with a label in your pantry count by the label. 15 g protein or more counts as a protein meal, snacks included. Every 5 g of fiber is one fiber serving."]},
@@ -2015,6 +2016,13 @@ function liteMarkFull(key, sid){
   const it = [...timed, ...untimed].find(i=>(i.id===pre+sid || i.id.startsWith(pre+sid+":")) && !lg.done[i.id]);
   if(it) lg.done[it.id] = true;
 }
+
+function liteEvSync(lg){
+  if(!lg || !(lg.ate||[]).length) return;
+  const ev = lg.ev = lg.ev||{};
+  const first = {}; for(const a of lg.ate) if(a.t && (!first[a.m] || a.t < first[a.m])) first[a.m] = a.t;
+  for(const m in first) ev[m] = first[m];
+}
 function liteKitchen(key, on){
   const lg = dayLog(key), {timed, untimed} = itemsFor(parseYmd(key));
   for(const i of [...timed, ...untimed]) if(i.id.startsWith("rt:fast")){ if(on) lg.done[i.id] = true; else delete lg.done[i.id]; }
@@ -2258,7 +2266,11 @@ function renderLite(){
       </section></div>`;
     return;
   }
-  const evLine = [...LITE_ANCHORS, ["closed","Kitchen closed"]].filter(([a])=>ev[a]).map(([a,n])=>`<span class="chip">${esc(n)} <input type="time" class="evtime" data-liteevtime="${a}" value="${esc(ev[a])}" aria-label="${esc(n)} time, tap to change"> <button class="linkbtn" data-liteunev="${a}" aria-label="Undo ${esc(n)}" style="margin-left:6px;font-size:1.5rem;line-height:1;font-weight:700;min-width:32px;min-height:32px;padding:0 4px;text-decoration:none">×</button></span>`).join(" ");
+  liteEvSync(lg);
+  const ateL = lg.ate||[], evChips = [];
+  ateL.forEach((a,i)=>{ const n = (LITE_ANCHORS.find(([k])=>k===a.m)||[,"Ate"])[1]; evChips.push([a.t||"", `<span class="chip">${esc(n)} <input type="time" class="evtime" data-liteatetime="${i}" value="${esc(a.t||"")}" aria-label="${esc(n)} time, tap to change"></span>`]); });
+  for(const [a,n] of [...LITE_ANCHORS, ["closed","Kitchen closed"]]) if(ev[a] && !ateL.some(x=>x.m===a)) evChips.push([ev[a], `<span class="chip">${esc(n)} <input type="time" class="evtime" data-liteevtime="${a}" value="${esc(ev[a])}" aria-label="${esc(n)} time, tap to change"> <button class="linkbtn" data-liteunev="${a}" aria-label="Undo ${esc(n)}" style="margin-left:6px;font-size:1.5rem;line-height:1;font-weight:700;min-width:32px;min-height:32px;padding:0 4px;text-decoration:none">×</button></span>`]);
+  const evLine = evChips.sort((x,y)=>x[0].localeCompare(y[0])).map(x=>x[1]).join(" ");
   view.innerHTML = `<div class="stack lite">
     <section class="panel"><div class="lbig">
       ${ev.wake?"":`<button class="btn" data-liteev="wake">I'm up</button>`}
@@ -2351,20 +2363,25 @@ function liteClick(t){
     const entry = LITE.meal ? {m, t:t0, items, meal:LITE.meal} : {m, t:t0, items};
     if(old) lg.ate[LITE.edit] = entry; else (lg.ate=lg.ate||[]).push(entry);
     lg.ate.sort((a,b)=>(a.t||"").localeCompare(b.t||""));
+    liteEvSync(lg);
+    let reopened = false;
+    if(lg.ev.closed && t0 > lg.ev.closed){ delete lg.ev.closed; liteKitchen(key, false); closedSync(key, ""); reopened = true; }
     const upd = document.getElementById("lite-upd"), sm = liteSavedMeal(); if(upd && upd.checked && sm) sm.items = items.map(x=>({id:x.id, n:x.n, q:x.q}));
     if(QM_DONE[m]) lg.done[QM_DONE[m]] = true;
     const keep = document.getElementById("lite-keep"), kname = ((document.getElementById("lite-keepname")||{}).value||"").trim();
     let kept = "";
     if(keep && keep.checked && items.length){ const nm = kname || items.map(x=>x.n).join(", "); const id = addMyMeal(m, nm); const mm = myMeals().find(x=>x.id===id); if(mm){ mm.items = items.map(x=>({id:x.id, n:x.n, q:x.q})); kept = nm; } }
-    liteReset(); save(); render(); window.scrollTo(0,0); toast(kept ? "Saved, and \u201c"+kept+"\u201d is now one of your meals." : (TAB==="lite" ? "Saved. What goes with it is at the top." : "Saved.")); return true; }
+    liteReset(); save(); render(); window.scrollTo(0,0); toast(kept ? "Saved, and \u201c"+kept+"\u201d is now one of your meals." : reopened ? "Saved. Kitchen is open again; tap Done eating for today when you're finished." : (TAB==="lite" ? "Saved. What goes with it is at the top." : "Saved.")); return true; }
   if(t.dataset.litedone){ const lg = dayLog(t.dataset.day); (lg.lite=lg.lite||{})[t.dataset.litedone] = true; liteMarkFull(t.dataset.day, t.dataset.sid); save(); render(); return true; }
   if(t.dataset.liteatedel!==undefined){ const lg = dayLog(key), gone = (lg.ate||[]).splice(+t.dataset.liteatedel,1)[0];
     if(gone && !(lg.ate||[]).some(a=>a.m===gone.m)){ if(QM_DONE[gone.m]) delete lg.done[QM_DONE[gone.m]]; if(lg.ev) delete lg.ev[gone.m]; }
-    save(); render(); return true; }
+    liteEvSync(lg); save(); render(); return true; }
   if(t.dataset.litefull){ TAB = "today"; render(); window.scrollTo(0,0); return true; }
   return false;
 }
 function liteChange(t){
+  if(t.dataset.liteatetime!==undefined){ const key = LITE.day || ymd(new Date()), lg = dayLog(key), a = (lg.ate||[])[+t.dataset.liteatetime]; if(!a || !t.value) return true;
+    a.t = t.value; lg.ate.sort((x,y)=>(x.t||"").localeCompare(y.t||"")); liteEvSync(lg); save(); render(); toast("Changed to "+niceTime(t.value)); return true; }
   if(t.dataset.liteevtime){ const a = t.dataset.liteevtime, key = LITE.day || ymd(new Date()), lg = dayLog(key); if(!t.value) return true; (lg.ev=lg.ev||{})[a] = t.value; if(a==="wake"){ const D = (S.dayOver=S.dayOver||{}); (D[key]=D[key]||{}).wake = t.value; } if(a==="closed") closedSync(key, t.value); save(); render(); toast("Changed to "+niceTime(t.value)); return true; }
   if(t.dataset.alert){ S[t.dataset.alert] = t.checked; save(); return true; }
   if(t.dataset.liteq){ const v = Number(t.value); if(v>0) LITE.pick[t.dataset.liteq] = v; LITE.other = (document.getElementById("lite-other")||{}).value||""; render(); return true; }
