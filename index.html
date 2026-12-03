@@ -171,8 +171,9 @@ table.rep th{color:var(--muted);font-weight:700}
 "use strict";
 const LS_KEY = "dh-me-v1";
 
-const APP_VERSION = "1.73.7";
+const APP_VERSION = "1.73.8";
 const CHANGES = [
+  {v:"1.73.8", date:"2026-12-03", items:["How today is going: foods with a label in your pantry count by the label. 15 g protein or more counts as a protein meal, snacks included. Every 5 g of fiber is one fiber serving."]},
   {v:"1.73.7", date:"2026-12-03", items:["How today is going: \"Suggest grains and oats for dinner only\" is a setting under Change the goals (on for you)."]},
   {v:"1.73.6", date:"2026-12-03", items:["How today is going: beans, stews and any protein can be suggested for breakfast. Beans are suggested for any meal. Only grains (quinoa, buckwheat) stay at dinner."]},
   {v:"1.73.5", date:"2026-12-03", items:["How today is going: typed meals count every food word, with or without commas (\"beef spinach chard\" is 3 foods). Broth no longer hides the rest of the meal.","Foods you already ate today aren't suggested again, and beans or stews aren't suggested for breakfast protein."]},
@@ -2071,14 +2072,30 @@ function eckGroups(it){
 
 const ECK_SEASON = /\b(garlic|broth|stock|salt|pepper|oil|ghee|butter|lime|lemon|vinegar|herbs?|spices?|cilantro|parsley|basil|ginger|cumin|oregano|thyme|sage|turmeric|sauce|dressing|water|tea|coffee)\b/i;
 function ECK_ID_GROUP(id){ return Object.keys(ECK_GROUP).filter(g=>(" "+ECK_GROUP[g]+" ").includes(" "+id+" ")); }
+
+const ECK_PROT_G = 15, ECK_FIB_G = 5;
+function ECK_LABEL(it){
+  let c = []; try{ c = (JSON.parse(localStorage.getItem("pantryplanner.v1")||"{}").custom)||[]; }catch(_){}
+  const n = String(it.n||"").trim().toLowerCase();
+  const x = c.find(x=>x.id===it.id) || c.find(x=>x.n && x.n.trim().toLowerCase()===n);
+  const l = x && x.label; return l && (l.protein!=null || l.fiber!=null) ? l : null;
+}
 function ECK_READY(){ try{ return JSON.parse(localStorage.getItem("pantryplanner.ready")||"{}")||{}; }catch(_){ return {}; } }
 function eckTally(key){
-  const ate = ((S.log[key]||{}).ate)||[], t = { veg:0, fib:0, protMeals:new Set(), meals:new Set(), ids:new Set(), words:new Set(), unknown:[] };
+  const ate = ((S.log[key]||{}).ate)||[], t = { veg:0, fib:0, protMeals:new Set(), meals:new Set(), ids:new Set(), words:new Set(), unknown:[], labeled:[] };
   for(const a of ate){
     if(a.m!=="s") t.meals.add(a.m);
     for(const it of (a.items||[])){
       const q = Number(it.q)||1;
       if(it.id) t.ids.add(it.id);
+      const lab = ECK_LABEL(it);
+      if(lab){
+        if((Number(lab.protein)||0)*q >= ECK_PROT_G) t.protMeals.add(a.m);
+        t.fib += Math.round((Number(lab.fiber)||0)*q/ECK_FIB_G*4)/4;
+        if(eckGroups(it).includes("veg")) t.veg += q;
+        t.labeled.push(it.n);
+        continue;
+      }
       const r = /^meal:/.test(it.id||"") && ECK_READY().r ? (ECK_READY().r[it.id.slice(5)]||null) : null;
       if(r && (r.ids||[]).length){
         const parts = r.ids.map(id=>({id, n:""})), has = g=>parts.filter(x=>eckGroups(x).includes(g)).length;
@@ -2151,6 +2168,7 @@ function eatCheckHtml(key){
     ${[["veg","Vegetable servings a day",1,10],["protMeals","Meals with protein",1,4],["fib","Fiber food servings a day",0,6]].map(([k,l,a,b])=>`<label style="display:flex;gap:8px;align-items:center;font-weight:400">${l}<select data-eckgoal="${k}" style="width:auto">${Array.from({length:b-a+1},(_,i)=>a+i).map(v=>`<option ${v===G[k]?"selected":""}>${v}</option>`).join("")}</select></label>`).join("")}
     <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" data-eckgrain="1" ${G.grainsDinner?"checked":""}> Suggest grains and oats for dinner only</label>
     <small class="muted">A serving is ½ cup cooked or 1 cup raw leafy vegetables; for fiber foods, ½ cup beans or grains, 1 tbsp seeds, or ½ cup berries.</small>
+    <small class="muted">Foods with a label count by its numbers: ${ECK_PROT_G} g protein or more in what you ate counts as a protein meal (a snack too), and every ${ECK_FIB_G} g of fiber is one fiber serving.${t.labeled.length?` Counted from labels today: ${esc([...new Set(t.labeled)].join(", "))}.`:""}</small>
     ${t.unknown.length?`<small class="muted">Not counted (I couldn't tell what group): ${esc([...new Set(t.unknown)].join(", "))}.</small>`:""}</div></details>`;
   const open = LITE_FOLDS.has("eck");
   return planHtml + `<details class="panel" data-litefold="eck" ${open?"open":""}><summary><b>${isTmrw?"How today looked":"How today is going"}</b><br><small class="muted" style="white-space:normal">${sum}</small></summary>${body}${goalsHtml}</details>`;
