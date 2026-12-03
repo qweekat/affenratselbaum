@@ -171,8 +171,9 @@ table.rep th{color:var(--muted);font-weight:700}
 "use strict";
 const LS_KEY = "dh-me-v1";
 
-const APP_VERSION = "1.73.2";
+const APP_VERSION = "1.73.3";
 const CHANGES = [
+  {v:"1.73.3", date:"2026-12-03", items:["How today is going: a meal you type in, like \"chicken, zucchini and onion\", counts each food in it (up to 3 vegetable servings)."]},
   {v:"1.73.2", date:"2026-12-03", items:["How today is going: meals picked from your plan now count what's in them (vegetables, protein, fiber foods), not just the meal's name. Open the Pantry page once so it can share what each meal holds."]},
   {v:"1.73.1", date:"2026-12-03", items:["How today is going: broth, stock, spice powders and sauces no longer count as protein or vegetables."]},
   {v:"1.73.0", date:"2026-12-03", items:["Lite: How today is going. After you log what you ate, it counts vegetables, protein at each meal and fiber foods against your goals, and shows foods from your pantry to add. One tap puts one on later today or tomorrow. Beans and grains go with dinner, never breakfast.","Planned foods show at the top of Lite and first in the Eating now list. Logging one ticks it off.","Change the goals under How today is going."]},
@@ -2049,7 +2050,7 @@ const ECK_GROUP = {
 const ECK_ALSO = { m_chickenstew: ["veg"], m_lambstew: ["veg"], m_bison: ["veg"] };
 const ECK_WORDS = {
   prot: /\b(chicken|beef|bison|lamb|pork|turkey|fish|salmon|trout|cod|halibut|sardines?|tuna|eggs?|elk|venison|steak|meat|meatballs?|patt(?:y|ies)|shrimp|scallops?|protein)\b/i,
-  veg: /\b(salad|greens|kale|chard|spinach|zucchini|squash|cucumbers?|broccoli|cauliflower|cabbage|bok choy|asparagus|lettuce|arugula|celery|veg(?:gie|etable)?s?|leeks?|beets?|mushrooms?|okra|brussels|green beans|snap peas|radish(?:es)?|fennel|artichokes?|collards?)\b/i,
+  veg: /\b(salad|greens|kale|chard|spinach|zucchini|squash|cucumbers?|broccoli|cauliflower|cabbage|bok choy|asparagus|lettuce|arugula|celery|veg(?:gie|etable)?s?|leeks?|beets?|mushrooms?|okra|brussels|green beans|snap peas|radish(?:es)?|fennel|artichokes?|collards?|onions?|shallots?|tomato(?:es)?|carrots?|bell peppers?|eggplants?|jicama|turnips?|rutabagas?)\b/i,
   fib: /\b(beans?|chickpeas?|garbanzos?|chia|flax(?:seed)?|psyllium|quinoa|buckwheat|seeds?|berr(?:y|ies)|kiwi|pacha)\b/i
 };
 const ECK_NAMES = { veg: "Vegetables", prot: "Protein", fib: "Fiber foods" };
@@ -2062,6 +2063,9 @@ function eckGroups(it){
   if(!out.size && !/\b(broth|stock|bouillon|powder|seasoning|sauce)\b/i.test(it.n||"")) for(const [g, re] of Object.entries(ECK_WORDS)) if(re.test(it.n||"")) out.add(g);
   return [...out];
 }
+
+const ECK_SEASON = /\b(garlic|broth|stock|salt|pepper|oil|ghee|butter|lime|lemon|vinegar|herbs?|spices?|cilantro|parsley|basil|ginger|cumin|oregano|thyme|sage|turmeric|sauce|dressing|water|tea|coffee)\b/i;
+function ECK_ID_GROUP(id){ return Object.keys(ECK_GROUP).filter(g=>(" "+ECK_GROUP[g]+" ").includes(" "+id+" ")); }
 function ECK_READY(){ try{ return JSON.parse(localStorage.getItem("pantryplanner.ready")||"{}")||{}; }catch(_){ return {}; } }
 function eckTally(key){
   const ate = ((S.log[key]||{}).ate)||[], t = { veg:0, fib:0, protMeals:new Set(), meals:new Set(), ids:new Set(), unknown:[] };
@@ -2077,6 +2081,14 @@ function eckTally(key){
         t.veg += Math.min(3, has("veg"))*q; t.fib += Math.min(2, has("fib"))*q;
         if(has("prot") && a.m!=="s") t.protMeals.add(a.m);
         if(!has("veg") && !has("fib") && !has("prot")) t.unknown.push(it.n);
+        continue;
+      }
+      const parts = (!it.id || !ECK_ID_GROUP(it.id).length) ? String(it.n||"").split(/\s*(?:,|;|\+|&|\/|\band\b|\bwith\b|\bover\b|\bplus\b)\s*/i).filter(Boolean).map(n=>({n})) : [];
+      if(parts.length > 1){
+        const has = g=>parts.filter(x=>eckGroups(x).includes(g)).length;
+        t.veg += Math.min(3, has("veg"))*q; t.fib += Math.min(2, has("fib"))*q;
+        if(has("prot") && a.m!=="s") t.protMeals.add(a.m);
+        for(const x of parts) if(!eckGroups(x).length && !ECK_SEASON.test(x.n)) t.unknown.push(x.n);
         continue;
       }
       const gs = eckGroups(it);
