@@ -1525,7 +1525,9 @@ var HH = (function(){
     }
     cooking = saved;
     let raw = ''; try { raw = localStorage.getItem(KEY) || ''; } catch (e) {}
-    localStorage.setItem('pantryplanner.ready', JSON.stringify({ at: Date.now(), sig: sigOf(raw + '|' + JSON.stringify(USER_RULES)), r: out }));
+    // Pantry items that don't fit your food rules, so the daily app never suggests them.
+    const bad = Object.values(ITEM).filter(i => { const w = warnFor(i.n + ' ' + (i.label?.ingredients || '')); return w && w.lvl === 'avoid' && (state.warnOff || {})[i.id] !== w.text; }).map(i => i.id);
+    localStorage.setItem('pantryplanner.ready', JSON.stringify({ at: Date.now(), sig: sigOf(raw + '|' + JSON.stringify(USER_RULES)), r: out, bad }));
   }
 
   // ---------- Tabs ----------
