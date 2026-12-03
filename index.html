@@ -171,8 +171,9 @@ table.rep th{color:var(--muted);font-weight:700}
 "use strict";
 const LS_KEY = "dh-me-v1";
 
-const APP_VERSION = "1.73.6";
+const APP_VERSION = "1.73.7";
 const CHANGES = [
+  {v:"1.73.7", date:"2026-12-03", items:["How today is going: \"Suggest grains and oats for dinner only\" is a setting under Change the goals (on for you)."]},
   {v:"1.73.6", date:"2026-12-03", items:["How today is going: beans, stews and any protein can be suggested for breakfast. Beans are suggested for any meal. Only grains (quinoa, buckwheat) stay at dinner."]},
   {v:"1.73.5", date:"2026-12-03", items:["How today is going: typed meals count every food word, with or without commas (\"beef spinach chard\" is 3 foods). Broth no longer hides the rest of the meal.","Foods you already ate today aren't suggested again, and beans or stews aren't suggested for breakfast protein."]},
   {v:"1.73.4", date:"2026-12-03", items:["Food rules: with Watch fat off, butter is fine, but that no longer makes almond butter fine. Almonds are flagged in every form again.","Baking soda, baking powder, club soda and soda water are never flagged as soda (the sugary drinks rule)."]},
@@ -2057,7 +2058,8 @@ const ECK_WORDS = {
   fib: /\b(beans?|chickpeas?|garbanzos?|chia|flax(?:seed)?|psyllium|quinoa|buckwheat|seeds?|berr(?:y|ies)|kiwi|pacha)\b/i
 };
 const ECK_NAMES = { veg: "Vegetables", prot: "Protein", fib: "Fiber foods" };
-const ECK_DEF = { veg: 5, protMeals: 3, fib: 2 };
+
+const ECK_DEF = { veg: 5, protMeals: 3, fib: 2, grainsDinner: 1 };
 function eckGoals(){ return Object.assign({}, ECK_DEF, S.eatGoals||{}); }
 function eckGroups(it){
   const id = it.id||"", out = new Set();
@@ -2111,11 +2113,11 @@ function eckPantry(g, t){
   return pantryList().filter(p=>p.have && !p.mine && !bad.includes(p.id) && !t.ids.has(p.id) && ![...t.words].some(w=>new RegExp("\\b"+w+"(?:es|s)?\\b","i").test(p.n)) && eckGroups(p).includes(g)).slice(0, 5);
 }
 
-function eckSlot(id, g, t){
+function eckSlot(id, g, t, n){
   if(g==="prot") return ["b","l","d"].find(m=>!t.protMeals.has(m)) || "l";
   if(/^(cucumber|pacha)$/.test(id)) return "b";
   if(/^(chia|psyllium|flax|m_chiajam)$/.test(id)) return "";
-  if(g==="fib") return /^(raspberries|kiwi|walnuts|sesame|sunflower|pepitas)$/.test(id) ? "s" : /quinoa|buckwheat/.test(id) ? "d" : "";
+  if(g==="fib") return /^(raspberries|kiwi|walnuts|sesame|sunflower|pepitas)$/.test(id) ? "s" : (eckGoals().grainsDinner && /quinoa|buckwheat|oat|rice|millet|grain/i.test(id+" "+(n||""))) ? "d" : "";
   return /^(cucumber|mesclun|snappeas)$/.test(id) ? "l" : "d";
 }
 const ECK_SLOTN = { b:"breakfast", l:"lunch", s:"a snack", d:"dinner", "":"any time" };
@@ -2143,10 +2145,11 @@ function eatCheckHtml(key){
     const need = goal - v;
     return `<div class="stack" style="gap:4px;margin-top:8px"><b>${esc(ECK_NAMES[g])}: ${fmtQ(v)} of ${goal} ${u}</b>
       <small class="muted">${g==="prot" ? `Add protein to ${["b","l","d"].filter(m=>!t.protMeals.has(m)).map(m=>ECK_SLOTN[m]).join(" and ")||"a meal"}.` : `About ${fmtQ(need)} more ${need===1?"serving":"servings"}.`} ${opts.length ? `Tap to add ${isTmrw?"to tomorrow":"later today"}:` : "Nothing for this is ticked in your pantry yet."}</small>
-      ${opts.length?`<div class="chips" style="gap:8px">${opts.map(p=>{ let m = eckSlot(p.id, g, t); if(!isTmrw && m && t.meals.has(m)) m = ["l","d"].find(x=>!t.meals.has(x)) || ""; return `<button class="btn ${have.has(p.id)?"":"ghost"}" data-eckadd="${esc(p.id)}" data-eckm="${m}" data-day="${key}">${have.has(p.id)?"✓ ":""}${esc(p.n)} <small style="opacity:.75;font-weight:400">${esc(ECK_SLOTN[m])}</small></button>`; }).join("")}</div>`:""}</div>`;
+      ${opts.length?`<div class="chips" style="gap:8px">${opts.map(p=>{ let m = eckSlot(p.id, g, t, p.n); if(!isTmrw && m && t.meals.has(m)) m = ["l","d"].find(x=>!t.meals.has(x)) || ""; return `<button class="btn ${have.has(p.id)?"":"ghost"}" data-eckadd="${esc(p.id)}" data-eckm="${m}" data-day="${key}">${have.has(p.id)?"✓ ":""}${esc(p.n)} <small style="opacity:.75;font-weight:400">${esc(ECK_SLOTN[m])}</small></button>`; }).join("")}</div>`:""}</div>`;
   }).join("") : `<p>All three goals met. Nice work.</p>`;
   const goalsHtml = `<details style="margin-top:8px"><summary><small>Change the goals</small></summary><div class="stack" style="gap:6px">
     ${[["veg","Vegetable servings a day",1,10],["protMeals","Meals with protein",1,4],["fib","Fiber food servings a day",0,6]].map(([k,l,a,b])=>`<label style="display:flex;gap:8px;align-items:center;font-weight:400">${l}<select data-eckgoal="${k}" style="width:auto">${Array.from({length:b-a+1},(_,i)=>a+i).map(v=>`<option ${v===G[k]?"selected":""}>${v}</option>`).join("")}</select></label>`).join("")}
+    <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" data-eckgrain="1" ${G.grainsDinner?"checked":""}> Suggest grains and oats for dinner only</label>
     <small class="muted">A serving is ½ cup cooked or 1 cup raw leafy vegetables; for fiber foods, ½ cup beans or grains, 1 tbsp seeds, or ½ cup berries.</small>
     ${t.unknown.length?`<small class="muted">Not counted (I couldn't tell what group): ${esc([...new Set(t.unknown)].join(", "))}.</small>`:""}</div></details>`;
   const open = LITE_FOLDS.has("eck");
@@ -2165,6 +2168,7 @@ function eckClick(t){
   return false;
 }
 function eckChange(t){
+  if(t.dataset.eckgrain){ S.eatGoals = Object.assign({}, S.eatGoals||{}, {grainsDinner: t.checked?1:0}); save(); render(); return true; }
   if(!t.dataset.eckgoal) return false;
   S.eatGoals = Object.assign({}, S.eatGoals||{}, {[t.dataset.eckgoal]: Number(t.value)}); save(); render(); return true;
 }
@@ -3156,7 +3160,7 @@ document.addEventListener("focusout", e=>{
 }, true);
 view.addEventListener("change",e=>{
   const t = e.target;
-  if(t.dataset.eckgoal && eckChange(t)) return;
+  if((t.dataset.eckgoal || t.dataset.eckgrain) && eckChange(t)) return;
   if((TAB==="lite" || LITE.eat || t.dataset.litewhen || t.dataset.liteafter) && liteChange(t)) return;
   if(t.dataset.diag){ setDiag(t.dataset.diag, t.checked); render(); toast(t.checked?"Added. Its questions are in your doctor list.":"Removed"); return; }
   if(t.dataset.plandiag){ const k = "plan:"+t.dataset.plandiag; S.diagnoses = (S.diagnoses||[]).filter(x=>x!==k); if(t.checked) S.diagnoses.push(k); save(); render(); return; }
