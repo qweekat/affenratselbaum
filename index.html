@@ -171,8 +171,9 @@ table.rep th{color:var(--muted);font-weight:700}
 "use strict";
 const LS_KEY = "dh-me-v1";
 
-const APP_VERSION = "1.73.0";
+const APP_VERSION = "1.73.1";
 const CHANGES = [
+  {v:"1.73.1", date:"2026-12-03", items:["How today is going: broth, stock, spice powders and sauces no longer count as protein or vegetables."]},
   {v:"1.73.0", date:"2026-12-03", items:["Lite: How today is going. After you log what you ate, it counts vegetables, protein at each meal and fiber foods against your goals, and shows foods from your pantry to add. One tap puts one on later today or tomorrow. Beans and grains go with dinner, never breakfast.","Planned foods show at the top of Lite and first in the Eating now list. Logging one ticks it off.","Change the goals under How today is going."]},
   {v:"1.72.0", date:"2026-12-02", items:["Pantry labels: Paste label text reads as soon as you paste, and just the ingredient list works too.","Label numbers: 5g read as 59 is fixed (the % daily value is used to check), stray marks are cleaned out of ingredients, and fixed numbers are marked so you can check them.","Only the name is needed to save a label. Missing numbers are fine to skip."]},
   {v:"1.71.0", date:"2026-12-02", items:["Pantry: Walk through my cupboards. One shelf at a time (spices, oils, sauces, baking, cans and nuts), tap what you have. No labels needed. Things that don't fit your food rules are tucked away at the bottom of each shelf."]},
@@ -2057,7 +2058,7 @@ function eckGroups(it){
   const id = it.id||"", out = new Set();
   for(const [g, ids] of Object.entries(ECK_GROUP)) if((" "+ids+" ").includes(" "+id+" ")) out.add(g);
   for(const g of (ECK_ALSO[id]||[])) out.add(g);
-  if(!out.size) for(const [g, re] of Object.entries(ECK_WORDS)) if(re.test(it.n||"")) out.add(g);
+  if(!out.size && !/\b(broth|stock|bouillon|powder|seasoning|sauce)\b/i.test(it.n||"")) for(const [g, re] of Object.entries(ECK_WORDS)) if(re.test(it.n||"")) out.add(g);
   return [...out];
 }
 function eckTally(key){
