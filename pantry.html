@@ -121,6 +121,11 @@ textarea { width: 100%; min-height: 160px; resize: vertical; }
 .gitem { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 60px; padding: 10px 12px; margin: 6px 0; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); font: inherit; font-size: 1.1rem; text-align: left; color: inherit; cursor: pointer; touch-action: manipulation; }
 .gitem .box { flex: none; width: 28px; height: 28px; border: 2px solid var(--accent); border-radius: 8px; display: grid; place-items: center; font-weight: 700; color: var(--on-accent); }
 .gitem.on { opacity: .6; }
+.grow { display: flex; gap: 6px; align-items: stretch; }
+.grow .gitem { flex: 1; min-width: 0; }
+.cgbtn { flex: none; font: inherit; font-size: 0.8rem; border: 1px solid var(--line); border-radius: 12px; margin: 6px 0; padding: 4px 8px; background: none; color: var(--muted); cursor: pointer; max-width: 76px; line-height: 1.2; }
+.cgbox { border: 2px solid var(--accent); border-radius: 12px; padding: 10px 12px; margin: 0 0 8px; display: flex; flex-direction: column; gap: 8px; }
+.cgbox .row .btn { min-height: 44px; }
 .gitem.on .box { background: var(--accent); }
 .gitem.on .gn { text-decoration: line-through; }
 .gitem .ga { display: block; font-size: .8rem; color: var(--muted); }
@@ -1462,7 +1467,53 @@ var HH = (function(){
     if (base) { seen.add(base.id); own.push(...recipeHits(base, seen).hits); }
     return (m[id] = own);
   }
-  const idsOf = e => Array.isArray(e[0]) ? e[0] : [e[0]];
+  const idsOf = e => cgMap(Array.isArray(e[0]) ? e[0] : [e[0]]);
+  // ---------- Can't get it ----------
+  // state.cantGet[id] = { until: 'YYYY-MM-DD', to: id or '' }. Until then, meals use "to" instead (or skip it).
+  const cgToday = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  function cgActive(id) { const c = (state.cantGet || {})[id]; return c && c.until >= cgToday() ? c : null; }
+  function cgMap(ids) {
+    if (!state.cantGet) return ids;
+    const out = [];
+    for (const id of ids) { const c = cgActive(id), to = c ? c.to : id; if (to && !out.includes(to)) out.push(to); }
+    return out;
+  }
+  const CG_FRUIT = /^(persimmon|kiwi|raspberries|lime)$/, CG_HERB = /^(cilantro|basil|ginger|garlic|jalapeno|parsley|pineneedles|onion)$/;
+  const cgKind = id => { const i = ITEM[id]; if (!i) return ''; return i.c === 'produce' ? (CG_FRUIT.test(id) ? 'fruit' : CG_HERB.test(id) ? 'herb' : 'veg') : i.c; };
+  // Swaps: same kind of food, fits your rules, not one you also can't get. Local now first, then what you have.
+  function cgOptions(id) {
+    const k = cgKind(id);
+    return ITEMS.filter(i => i.id !== id && !i.make && cgKind(i.id) === k && k !== 'his' && !cgActive(i.id) && worst(itemHits(i.id)) !== 'avoid')
+      .sort((a, b) => (localNow(b) - localNow(a)) || (has(b.id) - has(a.id)) || a.n.localeCompare(b.n)).slice(0, 4);
+  }
+  // Back when it's local again (from your season settings), else in 30 days.
+  function cgUntil(id) {
+    const now = new Date(), i = ITEM[id];
+    if (i && seasonType(i) && seasonType(i) !== 'year' && seasonType(i) !== 'none')
+      for (let k = 1; k <= 12; k++) { const d = new Date(now.getFullYear(), now.getMonth() + k, 1); if (localNow(i, d.getMonth() + 1)) { const name = d.toLocaleDateString(undefined, { month: 'long' }); d.setDate(0); return [d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'), name]; } }
+    const d = new Date(now.getTime() + 30 * 864e5);
+    return [d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'), ''];
+  }
+  let cgOpen = '';
+  function cgBoxHtml(id, where) {
+    const opts = cgOptions(id), [, back] = cgUntil(id);
+    return `<div class="cgbox"><b>Can't get ${esc(itemName(id))}?</b>
+      <span class="small muted">${opts.length ? 'Pick one to use instead in every meal' : 'Nothing similar fits'}${back ? `, until it's local again (${esc(back)})` : ' for the next 30 days'}.</span>
+      <div class="row">${opts.map(i => `<button class="btn" data-cgto="${esc(i.id)}" data-cgid="${esc(id)}" data-cgw="${where}">${esc(i.n)}${localNow(i) ? ' <span class="small" style="opacity:.75">local now</span>' : has(i.id) ? ' <span class="small" style="opacity:.75">have it</span>' : ''}</button>`).join('')}
+      <button class="btn ghost" data-cgto="" data-cgid="${esc(id)}" data-cgw="${where}">Just leave it out</button><button class="btn ghost" data-cgx="1">Cancel</button></div></div>`;
+  }
+  function cgApply(id, to) {
+    const [until, back] = cgUntil(id);
+    (state.cantGet = state.cantGet || {})[id] = { until, to };
+    delete state.got[id];
+    save(); rebuild();
+    toast(to ? `${ITEM[id]?.n || id} swapped for ${ITEM[to]?.n || to}${back ? ' until ' + back : ' for 30 days'}` : `${ITEM[id]?.n || id} left out${back ? ' until ' + back : ' for 30 days'}`);
+  }
+  function cgListHtml() {
+    const on = Object.keys(state.cantGet || {}).filter(cgActive);
+    for (const k of Object.keys(state.cantGet || {})) if (!cgActive(k)) delete state.cantGet[k];
+    return on.length ? `<p class="small muted" style="margin-top:8px">Can't get right now: ${on.map(id => { const c = state.cantGet[id]; return `${esc(ITEM[id]?.n || id)} → ${esc(c.to ? (ITEM[c.to]?.n || c.to) : 'left out')} <button class="btn ghost sm" data-cgback="${esc(id)}">back on the list</button>`; }).join(' · ')}</p>` : '';
+  }
   // Stand-ins that your rules say to avoid are skipped when another one fits.
   const okIds = e => { const ids = idsOf(e); const ok = ids.filter(id => worst(itemHits(id)) !== 'avoid'); return ok.length ? ok : ids; };
   // A meal's flags: each ingredient counts by its mildest stand-in. Optional ones and his add-ons don't count against the meal.
@@ -2282,12 +2333,12 @@ var HH = (function(){
       if (!ids.length) continue;
       out.push(`<div class="shop-group"><h3>${esc(cname)}</h3>${ids.map(id => {
         const amts = [...buy.get(id).entries()].map(([from, x]) => `${x.amt ? x.amt + (x.n > 1 ? ' ×' + x.n : '') + ' ' : ''}(${from})`).join('; ');
-        return `<label class="shop-item ${state.got[id] ? 'got' : ''}"><input type="checkbox" data-got="${id}" ${state.got[id] ? 'checked' : ''}><span><span class="nm">${esc(itemName(id))}</span>${localNow(ITEM[id]) ? ' <span class="pill ok">local now</span>' : ''}<br><span class="amt">${esc(amts)}</span></span></label>`;
+        return `<label class="shop-item ${state.got[id] ? 'got' : ''}"><input type="checkbox" data-got="${id}" ${state.got[id] ? 'checked' : ''}><span><span class="nm">${esc(itemName(id))}</span>${localNow(ITEM[id]) ? ' <span class="pill ok">local now</span>' : ''}<br><span class="amt">${esc(amts)}</span> <button class="btn ghost sm" data-cgopen="${esc(id)}">can't get it</button></span></label>${cgOpen === id ? cgBoxHtml(id, 'plan') : ''}`;
       }).join('')}</div>`);
     }
     if (his.size) out.push(`<div class="shop-group"><h3>For him</h3>${[...his.keys()].map(id =>
       `<label class="shop-item ${state.got[id] ? 'got' : ''}"><input type="checkbox" data-got="${id}" ${state.got[id] ? 'checked' : ''}><span class="nm">${esc(ITEM[id].n)}</span></label>`).join('')}</div>`);
-    document.getElementById('shop-list').innerHTML = out.join('') || `<p class="empty">${entries.length ? 'You have everything for this plan.' : 'Your list fills in as you plan meals.'}</p>`;
+    document.getElementById('shop-list').innerHTML = (out.join('') || `<p class="empty">${entries.length ? 'You have everything for this plan.' : 'Your list fills in as you plan meals.'}</p>`) + cgListHtml();
   }
   document.getElementById('plan-list').addEventListener('click', e => {
     const id = e.target.dataset.step;
@@ -2321,13 +2372,27 @@ var HH = (function(){
     let cat = '';
     for (const r of groc) {
       if (r.cat !== cat) { cat = r.cat; h += `<h3>${esc(cat)}</h3>`; }
-      h += `<button class="gitem ${r.on ? 'on' : ''}" data-gid="${esc(r.id)}" aria-pressed="${r.on}"><span class="box" aria-hidden="true">${r.on ? '✓' : ''}</span><span><span class="gn">${esc(r.n)}</span>${r.a ? `<span class="ga">${esc(r.a)}</span>` : ''}</span></button>`;
+      h += `<div class="grow"><button class="gitem ${r.on ? 'on' : ''}" data-gid="${esc(r.id)}" aria-pressed="${r.on}"><span class="box" aria-hidden="true">${r.on ? '✓' : ''}</span><span><span class="gn">${esc(r.n)}</span>${r.a ? `<span class="ga">${esc(r.a)}</span>` : ''}</span></button>${r.on || r.cat === 'For him' ? '' : `<button class="cgbtn" data-cgopen="${esc(r.id)}">Can't get it</button>`}</div>${cgOpen === r.id ? cgBoxHtml(r.id, 'groc') : ''}`;
     }
     h += `<div style="margin-top:24px"><button class="btn primary" data-gdone="1" style="width:100%">Done shopping</button></div>`;
     el.innerHTML = h;
   }
   document.addEventListener('click', e => {
     if (!groc) return;
+    const c = e.target.closest('#grocery button');
+    if (c && c.dataset.cgopen) { cgOpen = cgOpen === c.dataset.cgopen ? '' : c.dataset.cgopen; renderGrocery(); return; }
+    if (c && c.dataset.cgx) { cgOpen = ''; renderGrocery(); return; }
+    if (c && c.dataset.cgid !== undefined && c.dataset.cgto !== undefined) {
+      const id = c.dataset.cgid; cgApply(id, c.dataset.cgto); cgOpen = '';
+      // Take it off this trip's list and add whatever the swap now needs.
+      const { buy } = shopping(), row = groc.findIndex(x => x.id === id);
+      if (row >= 0) groc.splice(row, 1);
+      for (const [cid, cname] of CATS) for (const nid of buy.keys()) if ((ITEM[nid]?.c || 'other') === cid && !groc.some(x => x.id === nid)) {
+        const at = groc.map(x => x.cat).lastIndexOf(cname), nr = { id: nid, cat: cname, n: itemName(nid), a: [...buy.get(nid).values()].map(x => x.amt + (x.n > 1 ? ' ×' + x.n : '')).join('; '), on: false };
+        if (at >= 0) groc.splice(at + 1, 0, nr); else groc.push(nr);
+      }
+      renderGrocery(); return;
+    }
     const b = e.target.closest('#grocery [data-gid], #grocery [data-gdone]');
     if (!b) return;
     if (b.dataset.gdone) { groc = null; renderGrocery(); try { wake?.release(); } catch (_) {} wake = null; render(); return; }
@@ -2348,6 +2413,13 @@ var HH = (function(){
     if (u.pathname === location.pathname) { e.preventDefault(); openGrocery(); }
   });
 
+  document.getElementById('shop-list').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.cgopen) { e.preventDefault(); cgOpen = cgOpen === b.dataset.cgopen ? '' : b.dataset.cgopen; renderPlan(); return; }
+    if (b.dataset.cgx) { e.preventDefault(); cgOpen = ''; renderPlan(); return; }
+    if (b.dataset.cgid !== undefined && b.dataset.cgto !== undefined) { e.preventDefault(); cgApply(b.dataset.cgid, b.dataset.cgto); cgOpen = ''; render(); return; }
+    if (b.dataset.cgback) { e.preventDefault(); delete state.cantGet[b.dataset.cgback]; save(); rebuild(); render(); toast('Back on your list'); return; }
+  });
   document.getElementById('shop-list').addEventListener('change', e => {
     const id = e.target.dataset.got;
     if (!id) return;
