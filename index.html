@@ -171,8 +171,9 @@ table.rep th{color:var(--muted);font-weight:700}
 "use strict";
 const LS_KEY = "dh-me-v1";
 
-const APP_VERSION = "1.73.1";
+const APP_VERSION = "1.73.2";
 const CHANGES = [
+  {v:"1.73.2", date:"2026-12-03", items:["How today is going: meals picked from your plan now count what's in them (vegetables, protein, fiber foods), not just the meal's name. Open the Pantry page once so it can share what each meal holds."]},
   {v:"1.73.1", date:"2026-12-03", items:["How today is going: broth, stock, spice powders and sauces no longer count as protein or vegetables."]},
   {v:"1.73.0", date:"2026-12-03", items:["Lite: How today is going. After you log what you ate, it counts vegetables, protein at each meal and fiber foods against your goals, and shows foods from your pantry to add. One tap puts one on later today or tomorrow. Beans and grains go with dinner, never breakfast.","Planned foods show at the top of Lite and first in the Eating now list. Logging one ticks it off.","Change the goals under How today is going."]},
   {v:"1.72.0", date:"2026-12-02", items:["Pantry labels: Paste label text reads as soon as you paste, and just the ingredient list works too.","Label numbers: 5g read as 59 is fixed (the % daily value is used to check), stray marks are cleaned out of ingredients, and fixed numbers are marked so you can check them.","Only the name is needed to save a label. Missing numbers are fine to skip."]},
@@ -2061,13 +2062,24 @@ function eckGroups(it){
   if(!out.size && !/\b(broth|stock|bouillon|powder|seasoning|sauce)\b/i.test(it.n||"")) for(const [g, re] of Object.entries(ECK_WORDS)) if(re.test(it.n||"")) out.add(g);
   return [...out];
 }
+function ECK_READY(){ try{ return JSON.parse(localStorage.getItem("pantryplanner.ready")||"{}")||{}; }catch(_){ return {}; } }
 function eckTally(key){
   const ate = ((S.log[key]||{}).ate)||[], t = { veg:0, fib:0, protMeals:new Set(), meals:new Set(), ids:new Set(), unknown:[] };
   for(const a of ate){
     if(a.m!=="s") t.meals.add(a.m);
     for(const it of (a.items||[])){
-      const q = Number(it.q)||1, gs = eckGroups(it);
+      const q = Number(it.q)||1;
       if(it.id) t.ids.add(it.id);
+      const r = /^meal:/.test(it.id||"") && ECK_READY().r ? (ECK_READY().r[it.id.slice(5)]||null) : null;
+      if(r && (r.ids||[]).length){
+        const parts = r.ids.map(id=>({id, n:""})), has = g=>parts.filter(x=>eckGroups(x).includes(g)).length;
+        for(const id of r.ids) t.ids.add(id);
+        t.veg += Math.min(3, has("veg"))*q; t.fib += Math.min(2, has("fib"))*q;
+        if(has("prot") && a.m!=="s") t.protMeals.add(a.m);
+        if(!has("veg") && !has("fib") && !has("prot")) t.unknown.push(it.n);
+        continue;
+      }
+      const gs = eckGroups(it);
       if(!gs.length) t.unknown.push(it.n);
       if(gs.includes("veg")) t.veg += q;
       if(gs.includes("fib")) t.fib += q;

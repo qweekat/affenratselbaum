@@ -1521,7 +1521,9 @@ var HH = (function(){
     for (const r of Object.values(RECIPE)) {
       if (r.t === 'batch') continue;
       const nd = needs(r), hard = hardBuy(nd);
-      out[r.id] = { n: r.n, t: r.t, buy: hard.map(id => ITEM[id]?.n || id), cook: [...nd.cook].map(b => RECIPE[b]?.n || b), off: recipeHits(r).lvl === 'avoid' ? 1 : 0, mine: r.mine ? 1 : 0 };
+      out[r.id] = { n: r.n, t: r.t, buy: hard.map(id => ITEM[id]?.n || id), cook: [...nd.cook].map(b => RECIPE[b]?.n || b), off: recipeHits(r).lvl === 'avoid' ? 1 : 0, mine: r.mine ? 1 : 0,
+        // What's in it, so the daily app can count vegetables, protein and fiber when you log this meal.
+        ids: [...new Set((r.ings || []).flatMap(g => Array.isArray(g) ? [Array.isArray(g[0]) ? g[0][0] : g[0]] : typeof g === 'string' ? matchIds(g) : []))] };
     }
     cooking = saved;
     let raw = ''; try { raw = localStorage.getItem(KEY) || ''; } catch (e) {}
