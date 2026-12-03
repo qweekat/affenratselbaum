@@ -171,8 +171,9 @@ table.rep th{color:var(--muted);font-weight:700}
 "use strict";
 const LS_KEY = "dh-me-v1";
 
-const APP_VERSION = "1.73.8";
+const APP_VERSION = "1.74.0";
 const CHANGES = [
+  {v:"1.74.0", date:"2026-12-03", items:["How today is going: fiber is now in grams, like \"Fiber 18/30 g\". Labels count their grams; other foods use a per-serving estimate. The goal follows your fiber ramp (30 g now), or set your own under Change the goals.","Fiber suggestions show the foods with the most fiber first, with about how many grams each adds."]},
   {v:"1.73.8", date:"2026-12-03", items:["How today is going: foods with a label in your pantry count by the label. 15 g protein or more counts as a protein meal, snacks included. Every 5 g of fiber is one fiber serving."]},
   {v:"1.73.7", date:"2026-12-03", items:["How today is going: \"Suggest grains and oats for dinner only\" is a setting under Change the goals (on for you)."]},
   {v:"1.73.6", date:"2026-12-03", items:["How today is going: beans, stews and any protein can be suggested for breakfast. Beans are suggested for any meal. Only grains (quinoa, buckwheat) stay at dinner."]},
@@ -2058,9 +2059,9 @@ const ECK_WORDS = {
   veg: /\b(salad|greens|kale|chard|spinach|zucchini|squash|cucumbers?|broccoli|cauliflower|cabbage|bok choy|asparagus|lettuce|arugula|celery|veg(?:gie|etable)?s?|sweet potato(?:es)?|yams?|leeks?|beets?|mushrooms?|okra|brussels|green beans|snap peas|radish(?:es)?|fennel|artichokes?|collards?|onions?|shallots?|tomato(?:es)?|carrots?|bell peppers?|eggplants?|jicama|turnips?|rutabagas?)\b/i,
   fib: /\b(beans?|chickpeas?|garbanzos?|chia|flax(?:seed)?|psyllium|quinoa|buckwheat|seeds?|berr(?:y|ies)|kiwi|pacha)\b/i
 };
-const ECK_NAMES = { veg: "Vegetables", prot: "Protein", fib: "Fiber foods" };
+const ECK_NAMES = { veg: "Vegetables", prot: "Protein", fib: "Fiber" };
 
-const ECK_DEF = { veg: 5, protMeals: 3, fib: 2, grainsDinner: 1 };
+const ECK_DEF = { veg: 5, protMeals: 3, fiberG: 0, grainsDinner: 1 };
 function eckGoals(){ return Object.assign({}, ECK_DEF, S.eatGoals||{}); }
 function eckGroups(it){
   const id = it.id||"", out = new Set();
@@ -2073,7 +2074,32 @@ function eckGroups(it){
 const ECK_SEASON = /\b(garlic|broth|stock|salt|pepper|oil|ghee|butter|lime|lemon|vinegar|herbs?|spices?|cilantro|parsley|basil|ginger|cumin|oregano|thyme|sage|turmeric|sauce|dressing|water|tea|coffee)\b/i;
 function ECK_ID_GROUP(id){ return Object.keys(ECK_GROUP).filter(g=>(" "+ECK_GROUP[g]+" ").includes(" "+id+" ")); }
 
-const ECK_PROT_G = 15, ECK_FIB_G = 5;
+const ECK_PROT_G = 15;
+
+const ECK_FIBER_ID = { driedbeans:7, m_beans:7, blackbeans:7.5, chickpeas:6, quinoa:2.6, m_quinoa:2.6, buckwheat:2.3, m_buckwheat:2.3,
+  chia:4, m_chiajam:4, psyllium:5, flax:2, pacha:2, sesame:1, sunflower:3, pepitas:1.7, walnuts:2, raspberries:4, kiwi:2, persimmon:6,
+  artichoke:3, spinach:2, chard:1.8, zucchini:1, cucumber:0.5, snappeas:1.3, asparagus:1.8, leeks:0.5, onion:1, beets:1.7, butternut:3.4,
+  acorn:4.5, piepumpkin:3, pumpkincan:3.5, sweetpotato:3.3, m_roastveg:3, edamame:4, mesclun:1, m_chickenstew:4, m_lambstew:6, m_bison:1,
+  inulin:3, chickpeaflour:2.5, buckwheatflour:3, peaprotein:0 };
+const ECK_FIBER_WORD = { bean:7, chickpea:6, garbanzo:6, chia:4, flax:2, flaxseed:2, psyllium:5, quinoa:2.6, buckwheat:2.3, seed:2, berry:4, berri:4,
+  kiwi:2, pacha:2, spinach:2, chard:1.8, kale:1.3, collard:2.6, zucchini:1, squash:3.4, cucumber:0.5, broccoli:2.6, cauliflower:1.4, cabbage:1,
+  "bok choy":1, asparagu:1.8, lettuce:0.5, arugula:0.3, celery:0.8, leek:0.5, beet:1.7, mushroom:0.9, okra:2, brussel:2, "green bean":2, "snap pea":1.3,
+  radish:0.9, fennel:1.4, artichoke:3, onion:1, shallot:0.5, tomato:1.2, carrot:2.3, "bell pepper":1.3, eggplant:1.2, jicama:3, turnip:1.5,
+  rutabaga:2, "sweet potato":3.3, yam:3, salad:1.5, green:1.5, veg:2, veggie:2, vegetable:2, edamame:4 };
+const eckStem = w=>String(w).toLowerCase().replace(/(?:es|s)$/, "");
+
+function eckFiberOf(p){
+  const lab = ECK_LABEL(p); if(lab && lab.fiber!=null) return Number(lab.fiber)||0;
+  if(ECK_FIBER_ID[p.id]!=null) return ECK_FIBER_ID[p.id];
+  const ws = (String(p.n||"").match(new RegExp(ECK_WORDS.veg.source+"|"+ECK_WORDS.fib.source, "gi"))||[]).map(eckStem);
+  return ws.length ? Math.max(...ws.map(w=>ECK_FIBER_WORD[w]||0)) : 0;
+}
+
+function eckFiberGoal(key){
+  const G = eckGoals(); if(G.fiberG) return G.fiberG;
+  if(typeof fiberInfo==="function"){ const n = parseInt(fiberInfo(parseYmd(key)).target); if(n) return n; }
+  return 30;
+}
 function ECK_LABEL(it){
   let c = []; try{ c = (JSON.parse(localStorage.getItem("pantryplanner.v1")||"{}").custom)||[]; }catch(_){}
   const n = String(it.n||"").trim().toLowerCase();
@@ -2091,7 +2117,7 @@ function eckTally(key){
       const lab = ECK_LABEL(it);
       if(lab){
         if((Number(lab.protein)||0)*q >= ECK_PROT_G) t.protMeals.add(a.m);
-        t.fib += Math.round((Number(lab.fiber)||0)*q/ECK_FIB_G*4)/4;
+        t.fib += (Number(lab.fiber)||0)*q;
         if(eckGroups(it).includes("veg")) t.veg += q;
         t.labeled.push(it.n);
         continue;
@@ -2100,7 +2126,7 @@ function eckTally(key){
       if(r && (r.ids||[]).length){
         const parts = r.ids.map(id=>({id, n:""})), has = g=>parts.filter(x=>eckGroups(x).includes(g)).length;
         for(const id of r.ids) t.ids.add(id);
-        t.veg += Math.min(3, has("veg"))*q; t.fib += Math.min(2, has("fib"))*q;
+        t.veg += Math.min(3, has("veg"))*q; t.fib += r.ids.reduce((s,id)=>s+(ECK_FIBER_ID[id]||0), 0)*q;
         if(has("prot") && a.m!=="s") t.protMeals.add(a.m);
         if(!has("veg") && !has("fib") && !has("prot")) t.unknown.push(it.n);
         continue;
@@ -2110,7 +2136,7 @@ function eckTally(key){
         const found = g=>[...new Set((txt.match(new RegExp(ECK_WORDS[g].source, "gi"))||[]).map(w=>w.toLowerCase().replace(/(?:es|s)$/, "")))];
         const v = found("veg"), f = found("fib"), p = found("prot");
         for(const w of [...v, ...f, ...p]) t.words.add(w);
-        t.veg += Math.min(4, v.length)*q; t.fib += Math.min(2, f.length)*q;
+        t.veg += Math.min(4, v.length)*q; t.fib += [...new Set([...v, ...f])].reduce((s,w)=>s+(ECK_FIBER_WORD[w]||0), 0)*q;
         if(p.length && a.m!=="s") t.protMeals.add(a.m);
         if(!v.length && !f.length && !p.length && !ECK_SEASON.test(txt)) t.unknown.push(it.n);
         continue;
@@ -2118,7 +2144,7 @@ function eckTally(key){
       const gs = eckGroups(it);
       if(!gs.length) t.unknown.push(it.n);
       if(gs.includes("veg")) t.veg += q;
-      if(gs.includes("fib")) t.fib += q;
+      t.fib += eckFiberOf(it)*q;
       if(gs.includes("prot") && a.m!=="s") t.protMeals.add(a.m);
     }
   }
@@ -2127,7 +2153,9 @@ function eckTally(key){
 
 function eckPantry(g, t){
   let bad = []; try{ bad = (JSON.parse(localStorage.getItem("pantryplanner.ready")||"{}").bad)||[]; }catch(_){}
-  return pantryList().filter(p=>p.have && !p.mine && !bad.includes(p.id) && !t.ids.has(p.id) && ![...t.words].some(w=>new RegExp("\\b"+w+"(?:es|s)?\\b","i").test(p.n)) && eckGroups(p).includes(g)).slice(0, 5);
+  const ok = pantryList().filter(p=>p.have && !p.mine && !bad.includes(p.id) && !t.ids.has(p.id) && ![...t.words].some(w=>new RegExp("\\b"+w+"(?:es|s)?\\b","i").test(p.n)));
+  if(g==="fib") return ok.map(p=>Object.assign({}, p, {fg:eckFiberOf(p)})).filter(p=>p.fg>=2).sort((a,b)=>b.fg-a.fg).slice(0, 6);
+  return ok.filter(p=>eckGroups(p).includes(g)).slice(0, 5);
 }
 
 function eckSlot(id, g, t, n){
@@ -2152,23 +2180,25 @@ function eatCheckHtml(key){
   const rows = [
     ["veg", t.veg, G.veg, "servings"],
     ["prot", t.protMeals.size, G.protMeals, "meals"],
-    ["fib", t.fib, G.fib, "servings"]
+    ["fib", Math.round(t.fib), eckFiberGoal(key), "g"]
   ];
   const short = rows.filter(r=>r[1] < r[2]);
   const have = new Set(((S.addPlan||{})[tgt]||[]).map(x=>x.id));
-  const sum = rows.map(([g,v,goal])=>`${ECK_NAMES[g]} ${fmtQ(v)}/${goal}`).join(" · ");
+  const sum = rows.map(([g,v,goal,u])=>`${ECK_NAMES[g]} ${fmtQ(v)}/${goal}${u==="g"?" g":""}`).join(" · ");
   const body = short.length ? short.map(([g,v,goal,u])=>{
     const opts = eckPantry(g, t);
     const need = goal - v;
     return `<div class="stack" style="gap:4px;margin-top:8px"><b>${esc(ECK_NAMES[g])}: ${fmtQ(v)} of ${goal} ${u}</b>
-      <small class="muted">${g==="prot" ? `Add protein to ${["b","l","d"].filter(m=>!t.protMeals.has(m)).map(m=>ECK_SLOTN[m]).join(" and ")||"a meal"}.` : `About ${fmtQ(need)} more ${need===1?"serving":"servings"}.`} ${opts.length ? `Tap to add ${isTmrw?"to tomorrow":"later today"}:` : "Nothing for this is ticked in your pantry yet."}</small>
-      ${opts.length?`<div class="chips" style="gap:8px">${opts.map(p=>{ let m = eckSlot(p.id, g, t, p.n); if(!isTmrw && m && t.meals.has(m)) m = ["l","d"].find(x=>!t.meals.has(x)) || ""; return `<button class="btn ${have.has(p.id)?"":"ghost"}" data-eckadd="${esc(p.id)}" data-eckm="${m}" data-day="${key}">${have.has(p.id)?"✓ ":""}${esc(p.n)} <small style="opacity:.75;font-weight:400">${esc(ECK_SLOTN[m])}</small></button>`; }).join("")}</div>`:""}</div>`;
+      <small class="muted">${g==="prot" ? `Add protein to ${["b","l","d"].filter(m=>!t.protMeals.has(m)).map(m=>ECK_SLOTN[m]).join(" and ")||"a meal"}.` : u==="g" ? `About ${need} g to go.` : `About ${fmtQ(need)} more ${need===1?"serving":"servings"}.`} ${opts.length ? `Tap to add ${isTmrw?"to tomorrow":"later today"}:` : "Nothing for this is ticked in your pantry yet."}</small>
+      ${opts.length?`<div class="chips" style="gap:8px">${opts.map(p=>{ let m = eckSlot(p.id, g, t, p.n); if(!isTmrw && m && t.meals.has(m)) m = ["l","d"].find(x=>!t.meals.has(x)) || ""; return `<button class="btn ${have.has(p.id)?"":"ghost"}" data-eckadd="${esc(p.id)}" data-eckm="${m}" data-day="${key}">${have.has(p.id)?"✓ ":""}${esc(p.n)} <small style="opacity:.75;font-weight:400">${p.fg?`about ${Math.round(p.fg)} g, `:""}${esc(ECK_SLOTN[m])}</small></button>`; }).join("")}</div>`:""}</div>`;
   }).join("") : `<p>All three goals met. Nice work.</p>`;
+  const fibOpts = [0, 15, 20, 25, 30, 35, 40, 45, 50], rampG = typeof fiberInfo==="function" ? parseInt(fiberInfo(parseYmd(key)).target)||0 : 0;
   const goalsHtml = `<details style="margin-top:8px"><summary><small>Change the goals</small></summary><div class="stack" style="gap:6px">
-    ${[["veg","Vegetable servings a day",1,10],["protMeals","Meals with protein",1,4],["fib","Fiber food servings a day",0,6]].map(([k,l,a,b])=>`<label style="display:flex;gap:8px;align-items:center;font-weight:400">${l}<select data-eckgoal="${k}" style="width:auto">${Array.from({length:b-a+1},(_,i)=>a+i).map(v=>`<option ${v===G[k]?"selected":""}>${v}</option>`).join("")}</select></label>`).join("")}
+    ${[["veg","Vegetable servings a day",1,10],["protMeals","Meals with protein",1,4]].map(([k,l,a,b])=>`<label style="display:flex;gap:8px;align-items:center;font-weight:400">${l}<select data-eckgoal="${k}" style="width:auto">${Array.from({length:b-a+1},(_,i)=>a+i).map(v=>`<option ${v===G[k]?"selected":""}>${v}</option>`).join("")}</select></label>`).join("")}
+    <label style="display:flex;gap:8px;align-items:center;font-weight:400">Fiber a day<select data-eckgoal="fiberG" style="width:auto">${fibOpts.map(v=>`<option value="${v}" ${v===(G.fiberG||0)?"selected":""}>${v ? v+" g" : rampG ? `Follow my fiber ramp (${rampG} g)` : "30 g"}</option>`).join("")}</select></label>
     <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" data-eckgrain="1" ${G.grainsDinner?"checked":""}> Suggest grains and oats for dinner only</label>
-    <small class="muted">A serving is ½ cup cooked or 1 cup raw leafy vegetables; for fiber foods, ½ cup beans or grains, 1 tbsp seeds, or ½ cup berries.</small>
-    <small class="muted">Foods with a label count by its numbers: ${ECK_PROT_G} g protein or more in what you ate counts as a protein meal (a snack too), and every ${ECK_FIB_G} g of fiber is one fiber serving.${t.labeled.length?` Counted from labels today: ${esc([...new Set(t.labeled)].join(", "))}.`:""}</small>
+    <small class="muted">A vegetable serving is ½ cup cooked or 1 cup raw leafy. Fiber for foods without a label is an estimate for one serving (½ cup beans, grains or vegetables, 1 tbsp seeds), from USDA FoodData Central.</small>
+    <small class="muted">Foods with a label count by its numbers: ${ECK_PROT_G} g protein or more in what you ate counts as a protein meal (a snack too), and its fiber grams are added.${t.labeled.length?` Counted from labels today: ${esc([...new Set(t.labeled)].join(", "))}.`:""}</small>
     ${t.unknown.length?`<small class="muted">Not counted (I couldn't tell what group): ${esc([...new Set(t.unknown)].join(", "))}.</small>`:""}</div></details>`;
   const open = LITE_FOLDS.has("eck");
   return planHtml + `<details class="panel" data-litefold="eck" ${open?"open":""}><summary><b>${isTmrw?"How today looked":"How today is going"}</b><br><small class="muted" style="white-space:normal">${sum}</small></summary>${body}${goalsHtml}</details>`;
