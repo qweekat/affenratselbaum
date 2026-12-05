@@ -171,8 +171,9 @@ table.rep th{color:var(--muted);font-weight:700}
 "use strict";
 const LS_KEY = "dh-me-v1";
 
-const APP_VERSION = "1.75.2";
+const APP_VERSION = "1.75.3";
 const CHANGES = [
+  {v:"1.75.3", date:"2026-12-04", items:["How today is going: beans and lentils (lima, black, pinto, chickpeas and so on) now count as protein for that meal, as well as fiber. Green beans still count as a vegetable."]},
   {v:"1.75.2", date:"2026-12-03", items:["Logging or editing a meal now offers every pantry item, including ones added to the pantry list lately, like mesclun and other salad greens."]},
   {v:"1.75.1", date:"2026-12-02", items:["Lite: the time chips under Eating now show every meal and snack you logged, each at its own time, and changing a chip's time changes that meal.","Eating after Kitchen closed opens the kitchen again, so Done eating for today comes back."]},
   {v:"1.75.0", date:"2026-12-03", items:["Grocery list: Can't get it. Tap it beside an item (in Grocery mode or on the list), then pick what to use instead in every meal, or leave it out. The swap lasts until the item is local again (from your season settings), or 30 days. The new item goes on your list. Undo with back on the list."]},
@@ -2060,15 +2061,16 @@ function liteSetWhenHtml(){
 
 const ECK_GROUP = {
   veg: "chard spinach zucchini cucumber snappeas asparagus artichoke leeks beets butternut acorn piepumpkin pumpkincan mesclun edamame m_roastveg",
-  prot: "chicken bison lamb sablefish trout salmoncan sardines steak beefcheek soupbones m_shredded m_bison m_patties m_meatballs m_barbacoa m_chickenstew m_lambstew peaprotein edamame eggs",
+  prot: "chicken bison lamb sablefish trout salmoncan sardines steak beefcheek soupbones m_shredded m_bison m_patties m_meatballs m_barbacoa m_chickenstew m_lambstew peaprotein edamame eggs driedbeans blackbeans chickpeas m_beans",
+  
   fib: "driedbeans blackbeans chickpeas m_beans quinoa m_quinoa buckwheat m_buckwheat chia m_chiajam psyllium flax pacha sesame sunflower pepitas walnuts raspberries kiwi m_lambstew"
 };
 
 const ECK_ALSO = { m_chickenstew: ["veg"], m_lambstew: ["veg"], m_bison: ["veg"] };
 const ECK_WORDS = {
-  prot: /\b(chicken|beef|bison|lamb|pork|turkey|fish|salmon|trout|cod|halibut|sardines?|tuna|eggs?|elk|venison|steak|meat|meatballs?|patt(?:y|ies)|shrimp|scallops?|protein)\b/i,
+  prot: /\b(chicken|beef|bison|lamb|pork|turkey|fish|salmon|trout|cod|halibut|sardines?|tuna|eggs?|elk|venison|steak|meat|meatballs?|patt(?:y|ies)|shrimp|scallops?|protein|lentils?|chickpeas?|garbanzos?|tofu|tempeh)\b|(?<!green |snap |string )\bbeans?\b/i,
   veg: /\b(salad|greens|kale|chard|spinach|zucchini|squash|cucumbers?|broccoli|cauliflower|cabbage|bok choy|asparagus|lettuce|arugula|celery|veg(?:gie|etable)?s?|sweet potato(?:es)?|yams?|leeks?|beets?|mushrooms?|okra|brussels|green beans|snap peas|radish(?:es)?|fennel|artichokes?|collards?|onions?|shallots?|tomato(?:es)?|carrots?|bell peppers?|eggplants?|jicama|turnips?|rutabagas?)\b/i,
-  fib: /\b(beans?|chickpeas?|garbanzos?|chia|flax(?:seed)?|psyllium|quinoa|buckwheat|seeds?|berr(?:y|ies)|kiwi|pacha)\b/i
+  fib: /\b(beans?|lentils?|chickpeas?|garbanzos?|chia|flax(?:seed)?|psyllium|quinoa|buckwheat|seeds?|berr(?:y|ies)|kiwi|pacha)\b/i
 };
 const ECK_NAMES = { veg: "Vegetables", prot: "Protein", fib: "Fiber" };
 
@@ -2092,7 +2094,7 @@ const ECK_FIBER_ID = { driedbeans:7, m_beans:7, blackbeans:7.5, chickpeas:6, qui
   artichoke:3, spinach:2, chard:1.8, zucchini:1, cucumber:0.5, snappeas:1.3, asparagus:1.8, leeks:0.5, onion:1, beets:1.7, butternut:3.4,
   acorn:4.5, piepumpkin:3, pumpkincan:3.5, sweetpotato:3.3, m_roastveg:3, edamame:4, mesclun:1, m_chickenstew:4, m_lambstew:6, m_bison:1,
   inulin:3, chickpeaflour:2.5, buckwheatflour:3, peaprotein:0 };
-const ECK_FIBER_WORD = { bean:7, chickpea:6, garbanzo:6, chia:4, flax:2, flaxseed:2, psyllium:5, quinoa:2.6, buckwheat:2.3, seed:2, berry:4, berri:4,
+const ECK_FIBER_WORD = { bean:7, lentil:7.8, chickpea:6, garbanzo:6, chia:4, flax:2, flaxseed:2, psyllium:5, quinoa:2.6, buckwheat:2.3, seed:2, berry:4, berri:4,
   kiwi:2, pacha:2, spinach:2, chard:1.8, kale:1.3, collard:2.6, zucchini:1, squash:3.4, cucumber:0.5, broccoli:2.6, cauliflower:1.4, cabbage:1,
   "bok choy":1, asparagu:1.8, lettuce:0.5, arugula:0.3, celery:0.8, leek:0.5, beet:1.7, mushroom:0.9, okra:2, brussel:2, "green bean":2, "snap pea":1.3,
   radish:0.9, fennel:1.4, artichoke:3, onion:1, shallot:0.5, tomato:1.2, carrot:2.3, "bell pepper":1.3, eggplant:1.2, jicama:3, turnip:1.5,
@@ -2242,6 +2244,7 @@ function eckFirst(list, key){
   const ids = new Set(((S.addPlan||{})[key]||[]).filter(x=>!x.done).map(x=>x.id));
   return ids.size ? [...list.filter(p=>ids.has(p.id)).map(p=>Object.assign({}, p, {planned:true})), ...list.filter(p=>!ids.has(p.id))] : list;
 }
+
 function renderLite(){
   const key = ymd(new Date()), lg = S.log[key]||{done:{}}, ev = lg.ev||{}, now = liteNowM();
   const all = liteSupps(key), open = all.filter(x=>!x.done);
