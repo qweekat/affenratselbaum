@@ -432,6 +432,7 @@ async function readLabelOnPhone(blob, el){
     ['avoid', 'gluten|wheat|barley|rye|spelt|farro|semolina|couscous|bulgur|seitan|malt(?:ed)?|durum', 'Gluten', 'On your avoid list.'],
     ['avoid', 'bread|breadcrumbs|bagels?|toast|muffins?|cakes?|cookies?|pastr(?:y|ies)|crackers?|baked goods?|pizza|croissants?|biscuits?|pancakes?|waffles?|flour tortillas?|pita|naan|brownies?|donuts?|doughnuts?|pie crust', 'Bread and baked goods', 'Break the Mold Tier 1 avoids bread, yeast, and baked goods, gluten-free ones included. Your baking recipes are saved for after the mold diet.'],
     ['avoid', 'yeast|nutritional yeast|brewer\'?s yeast', 'Yeast', 'Break the Mold Tier 1.'],
+    ['avoid', 'pacha(?: sprouted)?(?: buckwheat)?(?: bread| toast)?|sourdough(?: bread| starter)?', 'Pacha or sourdough bread', 'Break the Mold Tier 1 avoids leavened bread and yeast, and Pacha is naturally leavened (sourdough). Save it for after the mold diet. Snap peas or cucumber with cream cheese instead.'],
     ['ok', 'unsweetened (?:bitter |baking |dark )?chocolate|bitter chocolate|cacao nibs', 'Bitter chocolate', ''],
     ['avoid', 'milk chocolate|sweetened chocolate|chocolate chips|chocolate bars?|hot chocolate|hot cocoa|candy bars?', 'Sweetened chocolate', 'Break the Mold Tier 1 avoids sweets. Unsweetened bitter chocolate is on the eat list.'],
     ['avoid', 'bee propolis|propolis|psilocybin|magic mushrooms?', 'Propolis or psilocybin', 'On the Break the Mold handout\'s supplement avoid list.'],
@@ -1060,7 +1061,7 @@ var HH = (function(){
     ['edamame', 'Frozen shelled edamame', 'pantry', 0], ['chickpeaflour', 'Chickpea flour', 'pantry', 0],
     ['buckwheatflour', 'Buckwheat flour', 'pantry', 0], ['sesame', 'Sesame seeds', 'pantry', 0], ['sunflower', 'Raw sunflower seeds', 'pantry', 0], ['pepitas', 'Raw pumpkin seeds', 'pantry', 0, 'pepitas'], ['cassavaflour', 'Cassava flour', 'pantry', 0], ['flax', 'Ground flaxseed', 'pantry', 0, 'flaxseed'], ['bakingpowder', 'Baking powder (aluminum-free)', 'spice', 0, '', '', 1], ['pineneedles', 'Fresh pine needles (a safe kind)', 'produce', 0], ['peaprotein', 'Pea protein powder', 'pantry', 0], ['steak', 'Steak (grass-fed)', 'meat', 0], ['soupbones', 'Beef soup bones', 'meat', 0], ['mesclun', 'Mesclun or other salad greens', 'produce', 0, 'lettuce greens'], ['tomatojuice', 'Tomato puree (plain)', 'pantry', 0], ['inulin', 'Agave inulin', 'pantry', 0], ['cardamom', 'Ground cardamom', 'spice', 0, '', '', 1], ['groundginger', 'Ground ginger', 'spice', 0, '', '', 1], ['parsley', 'Parsley', 'produce', 0], ['beefcheek', 'Beef cheek', 'meat', 0],
     ['m_meatballs', 'Sesame ginger meatballs', 'cooked', 0, 'meatballs', 'r_meatballs'], ['m_barbacoa', 'Beef cheek barbacoa', 'cooked', 0, 'barbacoa', 'r_barbacoa'], ['bakingsoda', 'Baking soda', 'spice', 0, '', '', 1],
-    ['pacha', 'Pacha sprouted buckwheat bread', 'dairy', 0, 'bread toast'], ['creamcheese', 'Cream cheese', 'dairy', 0], ['mozz', 'Fresh mozzarella', 'dairy', 0, 'mozzarella'],
+    ['pacha', 'Pacha sprouted buckwheat bread (after the mold diet)', 'dairy', 0, 'bread toast'], ['creamcheese', 'Cream cheese', 'dairy', 0], ['mozz', 'Fresh mozzarella', 'dairy', 0, 'mozzarella'],
     ['feta', 'Fresh sheep feta', 'dairy', 0], ['yogurt', 'Plain whole yogurt', 'dairy', 0],
     ['salt', 'Salt', 'spice', 0, '', '', 1], ['pepper', 'Black pepper', 'spice', 0, '', '', 1], ['oliveoil', 'Olive oil', 'spice', 0, '', '', 1],
     ['sesameoil', 'Sesame oil', 'spice', 0, '', '', 1], ['turmeric', 'Turmeric', 'spice', 0, '', '', 1], ['cumin', 'Cumin', 'spice', 0, '', '', 1],
@@ -1257,9 +1258,9 @@ var HH = (function(){
 
     // Breakfast: your usual pattern. Carbs stay for later in the day.
     { id: 'b_usual', n: 'Your usual breakfast', t: 'breakfast', makes: 'no cooking',
-      ings: [['cucumber', '1'], ['lime', '1/2'], [['m_patties', 'm_shredded', 'salmoncan', 'sardines', 'chicken', 'bison'], '3 to 4 oz meat'], ['pacha', '1 slice'], ['creamcheese', '1 tbsp'], ['psyllium', '1 to 2 tsp in water']],
-      plate: [['cucumber', 1], ['chicken', 1], ['creamcheese', 0.5], ['pacha', 1], ['lime', 1], ['psyllium', 2]],
-      steps: 'Sliced cucumber with lime and salt, your meat, and Pacha toast with cream cheese. Psyllium in a full glass of water at the time your provider sets.' },
+      ings: [['cucumber', '1'], ['lime', '1/2'], [['m_patties', 'm_shredded', 'salmoncan', 'sardines', 'chicken', 'bison'], '3 to 4 oz meat'], ['snappeas', '1 cup, for dipping'], ['creamcheese', '1 tbsp'], ['psyllium', '1 to 2 tsp in water']],
+      plate: [['cucumber', 1], ['chicken', 1], ['creamcheese', 0.5], ['snappeas', 1], ['lime', 1], ['psyllium', 2]],
+      steps: 'Sliced cucumber with lime and salt, your meat, and snap peas to dip in the cream cheese (Pacha waits until after the mold diet). Psyllium in a full glass of water at the time your provider sets.' },
 
     // Lunch
     { id: 'l_salmon', n: 'Salmon snap pea bowl', t: 'lunch', makes: 'no cooking',
@@ -1274,10 +1275,10 @@ var HH = (function(){
       ings: [['m_shredded', '4 oz'], [['m_quinoa', 'm_buckwheat'], '1/2 cup'], ['artichoke', '1/2 cup'], ['lime', '1/2'], ['spinach', 'handful', 'opt'], ['cilantro', 'handful', 'opt']],
       plate: [['chicken', 1], ['quinoa', 1], ['artichoke', 1], ['lime', 1], ['spinach', 1], ['cilantro', 1]],
       steps: 'Shredded chicken over quinoa with artichoke hearts, spinach, lime and cilantro.' },
-    { id: 'l_sardine', n: 'Sardines with cucumber and toast', t: 'lunch', makes: 'no cooking',
-      ings: [['sardines', '1 can'], ['cucumber', '1'], ['pacha', '1 slice'], ['lime', '1/2'], ['snappeas', '1 cup', 'opt']],
-      plate: [['sardines', 1], ['cucumber', 1], ['pacha', 1], ['lime', 1], ['snappeas', 1]],
-      steps: 'Sardines on Pacha toast with cucumber, lime and raw snap peas on the side.' },
+    { id: 'l_sardine', n: 'Sardines over buckwheat with cucumber', t: 'lunch', makes: 'warm 2 min',
+      ings: [['sardines', '1 can'], ['cucumber', '1'], [['m_buckwheat', 'buckwheat'], '1/2 cup cooked'], ['lime', '1/2'], ['snappeas', '1 cup', 'opt']],
+      plate: [['sardines', 1], ['cucumber', 1], ['buckwheat', 1], ['lime', 1], ['snappeas', 1]],
+      steps: 'Sardines over warm buckwheat groats with cucumber, lime and raw snap peas on the side.' },
     { id: 'l_thermos', n: 'Leftover stew in a thermos', t: 'lunch', makes: 'reheat 5 min',
       ings: [['m_chickenstew', '1 bowl'], ['spinach', 'handful'], ['lime', '1/2', 'opt']],
       plate: [['chicken', 1], ['butternut', 2], ['onion', 0.5], ['spinachc', 1]],
@@ -1361,10 +1362,10 @@ var HH = (function(){
       bake: { bp: 2, liq: 0.5 },
       steps: 'Stir the flour, baking powder and salt with 1/2 cup warm water into a soft dough. Press or roll thin and cook in a dry or lightly oiled pan a few minutes a side. From your handwritten note.' },
     // From your earlier weekly plan (11/28), adapted to the rules.
-    { id: 'b_steak', n: 'Steak, cucumber and toast with cream cheese', t: 'breakfast', makes: '10 min',
-      ings: [['steak', '3 to 4 oz'], ['cucumber', '1/2'], ['lime', 'squeeze'], ['pacha', '1 slice'], ['creamcheese', '1 tbsp']],
-      plate: [['bison', 1], ['cucumber', 1], ['lime', 1], ['pacha', 1], ['creamcheese', 0.5]],
-      steps: 'Sear the steak 3 to 4 min a side and rest it. Slice the cucumber with lime; toast the bread and spread the cream cheese.' },
+    { id: 'b_steak', n: 'Steak, cucumber and snap peas with cream cheese', t: 'breakfast', makes: '10 min',
+      ings: [['steak', '3 to 4 oz'], ['cucumber', '1/2'], ['lime', 'squeeze'], ['snappeas', '1 cup'], ['creamcheese', '1 tbsp']],
+      plate: [['bison', 1], ['cucumber', 1], ['lime', 1], ['snappeas', 1], ['creamcheese', 0.5]],
+      steps: 'Sear the steak 3 to 4 min a side and rest it. Slice the cucumber with lime, and dip the snap peas in the cream cheese.' },
     { id: 'b_hash', n: 'Bison breakfast hash', t: 'breakfast', makes: 'one pan · 15 min', shared: 1,
       ings: [['bison', '1/2 lb'], ['onion', '1/2'], ['zucchini', '1, diced'], ['salt', 'to taste'], ['potatoes', '1, diced', 'his']],
       plate: [['bison', 1], ['onion', 0.5], ['zucchini', 1]],
@@ -2141,10 +2142,10 @@ var HH = (function(){
   const BUILD = { slot: 'lunch', seed: 0 };
   const B_PROT = ['chicken', 'bison', 'lamb', 'sablefish', 'trout', 'salmoncan', 'sardines', 'm_chickenstew', 'm_bison', 'm_lambstew', 'm_shredded', 'm_patties', 'm_meatballs', 'm_barbacoa', 'chickpeas', 'blackbeans', 'm_beans', 'edamame'];
   const B_VEG = ['butternut', 'acorn', 'piepumpkin', 'beets', 'leeks', 'chard', 'spinach', 'zucchini', 'cucumber', 'snappeas', 'asparagus', 'artichoke', 'm_roastveg', 'pumpkincan'];
-  const B_BASE = ['m_quinoa', 'm_buckwheat', 'quinoa', 'buckwheat', 'pacha', 'sweetpotato', 'm_roastveg', 'm_beans', 'chickpeas', 'blackbeans'];
+  const B_BASE = ['m_quinoa', 'm_buckwheat', 'quinoa', 'buckwheat', 'sweetpotato', 'm_roastveg', 'm_beans', 'chickpeas', 'blackbeans'];
   const B_FLAV = ['lime', 'cilantro', 'basil', 'tahini', 'feta', 'ginger', 'garlic', 'oliveoil'];
-  // Breakfast stays like your usual: meat or fish, cucumber (or a few greens) with lime, and Pacha toast.
-  const B_BFAST = { prot: ['m_patties', 'm_meatballs', 'm_barbacoa', 'm_shredded', 'm_bison', 'chicken', 'bison', 'salmoncan', 'sardines', 'trout'], veg: ['cucumber', 'spinach', 'snappeas'], base: ['pacha'], flav: ['lime'] };
+  // Breakfast stays like your usual: meat or fish, cucumber (or a few greens) with lime, and cream cheese (Pacha waits until after the mold diet).
+  const B_BFAST = { prot: ['m_patties', 'm_meatballs', 'm_barbacoa', 'm_shredded', 'm_bison', 'chicken', 'bison', 'salmoncan', 'sardines', 'trout'], veg: ['cucumber', 'spinach', 'snappeas'], base: ['creamcheese'], flav: ['lime'] };
   function buildPools() {
     const fits = id => worst(itemHits(id)) !== 'avoid';
     const ok = ids => ids.filter(id => ITEM[id] && has(id) && fits(id));
@@ -2666,7 +2667,7 @@ var HH = (function(){
     [/^bacon|^pancetta|^prosciutto/, ['leave out']],
     [/^(pork|ham|chorizo|sausages?|bratwurst|hot dogs?)$/, ['ground bison with sage and thyme', 'lamb', 'chicken']],
     [/^lard$/, ['olive oil']],
-    [/^(bread|breadcrumbs)$/, ['Pacha sprouted buckwheat toast', 'ground flax']],
+    [/^(bread|breadcrumbs)$/, ['cucumber rounds', 'warm buckwheat groats', 'ground flax']],
     [/^(flour tortillas?|tortillas?|pita|naan)$/, ['chickpea flour flatbread']],
     [/^(cornstarch|corn starch)$/, ['a little chickpea flour', 'mashed beans to thicken']],
     [/^(polenta|grits|masa|cornmeal)$/, ['quinoa', 'buckwheat groats']],
@@ -2696,7 +2697,7 @@ var HH = (function(){
     'Carrot family': ['leave out'], 'Bell-type peppers and paprika': ['zucchini', 'jalapeño on your plate'], 'Eggplant': ['zucchini', 'butternut squash'],
     'Almond': ['sunflower seeds', 'pumpkin seeds'], 'Peach': ['persimmon', 'berries'], 'Nectarine': ['persimmon', 'berries'], 'Pineapple': ['kiwi', 'persimmon'],
     'Avocado': ['olives', 'a little olive oil'], 'Turkey': ['chicken', 'ground bison'], 'Pork': ['ground bison', 'lamb'], 'Sausage': ['ground bison with sage and thyme'],
-    'Cruciferous': ['chard', 'zucchini'], 'Gluten': ['chickpea flour', 'buckwheat flour'], 'Bread and baked goods': ['Pacha sprouted buckwheat toast'],
+    'Cruciferous': ['chard', 'zucchini'], 'Gluten': ['chickpea flour', 'buckwheat flour'], 'Bread and baked goods': ['cucumber or snap peas with cream cheese', 'warm buckwheat groats'],
     'Yeast': ['leave out'], 'Corn': ['quinoa', 'peas'], 'Potato': ['sweet potato', 'beets', 'butternut squash (small portion)'], 'Pickled foods': ['cucumber with lime and salt'],
     'Vinegar': ['lime juice', 'sumac'], 'Soy sauce': ['salt and safe broth', 'sesame oil and ginger'], 'Grapes': ['berries', 'persimmon'],
     'Dried fruit': ['fresh berries', 'persimmon'], 'Aged cheese': ['fresh sheep feta', 'fresh mozzarella', 'cream cheese'],
