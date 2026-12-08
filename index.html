@@ -171,8 +171,9 @@ table.rep th{color:var(--muted);font-weight:700}
 "use strict";
 const LS_KEY = "dh-me-v1";
 
-const APP_VERSION = "1.76.0";
+const APP_VERSION = "1.76.1";
 const CHANGES = [
+  {v:"1.76.1", date:"2026-12-08", items:["Rechecked against your clinic handout: on Tier 2, yogurt is fine again and cocoa is \"check first\" (bitter chocolate is a helpful bitter).","Supplements from the handout: bee propolis and psilocybin mushrooms are flagged avoid. Saccharomyces boulardii is \"check first\", since your provider had you restart a probiotic with it."]},
   {v:"1.76.0", date:"2026-12-08", items:["Break the Mold, rechecked: sweet potato and yam are Tier 1 avoid now (all potatoes). The roasted tray is now beets and butternut, and the chicken plate, chicken tray and chili use beets or a little butternut instead.","Date syrup and date sugar are avoid (Tier 1, all sweets).","Muffins, breads, pancakes and the sweet potato toast are marked \"after the mold diet\" in the recipe box. Nothing was deleted.","Tier 2 (still off unless you tick it): yogurt is out as a fermented food, nuts you crack from the shell are fine, mass-produced cocoa is out, cream cheese and feta are \"check first\", and beets and jicama are small portions. Beans and chickpeas stay."]},
   {v:"1.75.3", date:"2026-12-04", items:["How today is going: beans and lentils (lima, black, pinto, chickpeas and so on) now count as protein for that meal, as well as fiber. Green beans still count as a vegetable."]},
   {v:"1.75.2", date:"2026-12-03", items:["Logging or editing a meal now offers every pantry item, including ones added to the pantry list lately, like mesclun and other salad greens."]},
@@ -974,12 +975,12 @@ const MOLD_T2_WORDS = [
   {word:"sweet potato|sweet potatoes|yam|yams|butternut|acorn squash|winter squash|kabocha|delicata|pumpkin|green peas|english peas|parsnip|parsnips|plantain|plantains", label:"Starchy vegetables (Tier 2)", level:"avoid"},
   {word:"beet|beets|jicama", label:"Beets and jicama: small portions (Tier 2)", level:"limit"},
   {word:"quinoa|buckwheat|groats|kasha|rice|oat|oats|oatmeal|millet|amaranth|sorghum|teff|grain|grains|bread|toast|pasta|flour|crackers|cereal", label:"All grains, quinoa and buckwheat included (Tier 2)", level:"avoid"},
-  {word:"fermented|kimchi|sauerkraut|miso|tempeh|natto|kefir|yogurt|yoghurt|kombucha|kvass", label:"Fermented foods, yogurt included (Tier 2)", level:"avoid"},
+  {word:"fermented|kimchi|sauerkraut|miso|tempeh|natto|kefir|kombucha|kvass", label:"Fermented foods (Tier 2)", level:"avoid"},
   {word:"cream cheese|feta", label:"Cream cheese and feta are cultured (Tier 2: check first)", level:"ask"},
-  {word:"cocoa|cocoa powder|cacao|chocolate|hot chocolate", label:"Mass-produced cocoa and chocolate (Tier 2)", level:"avoid"},
+  {word:"cocoa|cocoa powder|cacao|chocolate|hot chocolate", label:"Mass-produced cocoa (Tier 2: check first; your handout lists bitter chocolate as a helpful bitter)", level:"ask"},
   {word:"walnut|walnuts|pecan|pecans|cashew|cashews|hazelnut|hazelnuts|macadamia|macadamias|nuts", label:"Shelled nuts (Tier 2; nuts you crack from the shell are fine)", level:"avoid"},
   {word:"ketchup|bbq sauce|barbecue sauce|relish|mustard|hot sauce|salad dressing|dressing|chutney|teriyaki", label:"Vinegar or sugar condiments (Tier 2)", level:"avoid"},
-  {word:"sour cream|buttermilk|creme fraiche|crème fraîche|soured milk", label:"Soured milk products (Tier 2)", level:"avoid"},
+  {word:"sour cream|buttermilk|creme fraiche|crème fraîche|soured milk", label:"Soured milk products, yogurt is fine (Tier 2)", level:"avoid"},
   {word:"lime juice|juice of a lime|limes|lime", label:"Lime (Tier 2: ask your provider)", level:"ask"}
 ];
 
@@ -3065,7 +3066,7 @@ function renderRules(){
   </section>
   <section class="panel" id="moldPanel"><h2>Mold diet</h2>
     <label style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input type="checkbox" data-moldon="1" ${S.moldOff?"":"checked"}> <span><b>I'm on the mold diet (Break the Mold Tier 1)</b><br><small class="muted">Untick when you're done. Yeast, corn, potatoes (sweet potato too), pickles, vinegar, grapes, dried fruit, aged cheese, peanuts, kombucha and cider stop being flagged. Sweets, juice, alcohol, black tea, mushrooms and cantaloupe stay flagged, since they're on your other lists too (blood sugar, liver, allergies).</small></span></label>
-    ${S.moldOff?"":`<label style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input type="checkbox" data-moldtier2="1" ${S.moldTier2?"checked":""}> <span><b>Also follow Tier 2</b><br><small class="muted">Avoids all fruit, starchy vegetables (squash, pumpkin; beets only in small portions), all grains (quinoa and buckwheat too), fermented foods (yogurt too), nuts already shelled (in-shell nuts are fine), vinegar or sugar condiments, soured milk and mass-produced cocoa. Cream cheese and feta are "check first". Beans and chickpeas stay. This cuts most of your fiber foods, so psyllium and chia matter more. Lime is marked "check first" until your provider answers (the question is on your doctor list).</small></span></label>`}
+    ${S.moldOff?"":`<label style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input type="checkbox" data-moldtier2="1" ${S.moldTier2?"checked":""}> <span><b>Also follow Tier 2</b><br><small class="muted">Avoids all fruit, starchy vegetables (squash, pumpkin; beets only in small portions), all grains (quinoa and buckwheat too), fermented foods, nuts already shelled (in-shell nuts are fine), vinegar or sugar condiments, and soured milk (yogurt is fine). Cream cheese, feta and mass-produced cocoa are "check first". Beans and chickpeas stay. This cuts most of your fiber foods, so psyllium and chia matter more. Lime is marked "check first" until your provider answers (the question is on your doctor list).</small></span></label>`}
   </section>
   <section class="panel" id="flarePanel"><h2>Flare-up mode</h2>
     <p class="muted" style="margin:0">Beans, soy, nuts, seeds, chocolate and oats are high in arginine, which some people limit during a flare. Turn this on for a while to flag them everywhere, including the meal checker and the shopping list, and to swap the meals that use them. It turns itself off after the last day.</p>
