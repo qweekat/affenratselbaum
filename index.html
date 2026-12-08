@@ -171,8 +171,9 @@ table.rep th{color:var(--muted);font-weight:700}
 "use strict";
 const LS_KEY = "dh-me-v1";
 
-const APP_VERSION = "1.77.0";
+const APP_VERSION = "1.78.0";
 const CHANGES = [
+  {v:"1.78.0", date:"2026-12-08", items:["Pantry: about 75 more approved foods to tick, from Dr. Crista's eat list and your rules. These include more greens and summer squash, onions, scallions, chives, liver and other proteins, more beans and Tier 1 grains, in-shell nuts, hemp, olives, bitter chocolate, green and dandelion teas, fruit, and herbs and spices. Foods that clash with your allergy or avoid lists were left out.","When Tier 2 is on, the fruit, starchy squash and grains among them are flagged as usual. How today is going counts the new foods too."]},
   {v:"1.77.0", date:"2026-12-08", items:["Following Dr. Crista's rules strictly: Pacha bread is Tier 1 avoid (it's naturally leavened), marked \"after the mold diet\". Your usual breakfast is now meat, cucumber with lime, and snap peas or cucumber with cream cheese. The steak breakfast uses snap peas, and the sardine lunch goes over warm buckwheat groats."]},
   {v:"1.76.2", date:"2026-12-08", items:["Checked against Dr. Crista's own Break the Mold companion PDF (2018): sweet potato is fine on Tier 1 again (only Tier 2 drops it). The roasted tray is beets with sweet potato or butternut, and the chicken plate, chicken tray and chili use sweet potato again.","Unsweetened bitter chocolate is fine, even on Tier 2. Sweetened chocolate (milk chocolate, chips, bars, hot cocoa) is flagged with the sweets."]},
   {v:"1.76.1", date:"2026-12-08", items:["Rechecked against your clinic handout: on Tier 2, yogurt is fine again and cocoa is \"check first\" (bitter chocolate is a helpful bitter).","Supplements from the handout: bee propolis and psilocybin mushrooms are flagged avoid. Saccharomyces boulardii is \"check first\", since your provider had you restart a probiotic with it."]},
@@ -973,7 +974,7 @@ function flareAffected(){
 
 const MOLD_T2_WHY = "Break the Mold Tier 2 (you turned this on).";
 const MOLD_T2_WORDS = [
-  {word:"fruit|fruits|apple|apples|banana|bananas|berry|berries|raspberries|blackberries|blueberries|strawberries|kiwi|kiwis|persimmon|persimmons|orange|oranges|mango|mangoes|pear|pears|cherries|melon|grapefruit|grapefruits|cranberry|cranberries|cherry|peach|peaches|pineapple|grape|grapes|plum|plums|apricot|apricots", label:"All fruit (Tier 2)", level:"avoid"},
+  {word:"fruit|fruits|apple|apples|banana|bananas|berry|berries|raspberries|blackberries|blueberries|strawberries|kiwi|kiwis|persimmon|persimmons|orange|oranges|mango|mangoes|pear|pears|cherries|melon|grapefruit|grapefruits|cranberry|cranberries|cherry|peach|peaches|pineapple|grape|grapes|plum|plums|apricot|apricots|papaya|papayas|fig|figs|watermelon|honeydew|banana|bananas", label:"All fruit (Tier 2)", level:"avoid"},
   {word:"sweet potato|sweet potatoes|yam|yams|butternut|acorn squash|winter squash|kabocha|delicata|pumpkin|green peas|english peas|parsnip|parsnips|plantain|plantains", label:"Starchy vegetables (Tier 2)", level:"avoid"},
   {word:"beet|beets|jicama", label:"Beets and jicama: small portions (Tier 2)", level:"limit"},
   {word:"quinoa|buckwheat|groats|kasha|rice|oat|oats|oatmeal|millet|amaranth|sorghum|teff|grain|grains|bread|toast|pasta|flour|crackers|cereal", label:"All grains, quinoa and buckwheat included (Tier 2)", level:"avoid"},
@@ -2077,10 +2078,10 @@ function liteSetWhenHtml(){
 }
 
 const ECK_GROUP = {
-  veg: "chard spinach zucchini cucumber snappeas asparagus artichoke leeks beets butternut acorn piepumpkin pumpkincan mesclun edamame m_roastveg",
-  prot: "chicken bison lamb sablefish trout salmoncan sardines steak beefcheek soupbones m_shredded m_bison m_patties m_meatballs m_barbacoa m_chickenstew m_lambstew peaprotein edamame eggs driedbeans blackbeans chickpeas m_beans",
+  veg: "chard spinach zucchini cucumber snappeas asparagus artichoke leeks beets butternut acorn piepumpkin pumpkincan mesclun edamame m_roastveg romaine dandelion endive radicchio microgreens yellowsquash chayote okra scallions chives shallots redonion tomato tomatillo jicama artichokefresh delicata kabocha nopales purslane",
+  prot: "chicken bison lamb sablefish trout salmoncan sardines steak beefcheek soupbones m_shredded m_bison m_patties m_meatballs m_barbacoa m_chickenstew m_lambstew peaprotein edamame eggs driedbeans blackbeans chickpeas m_beans beefliver chickenliver groundbeef beefstew elk groundlamb duck salmon cod mackerel anchovies tuna tofu cranberrybeans adzuki",
   
-  fib: "driedbeans blackbeans chickpeas m_beans quinoa m_quinoa buckwheat m_buckwheat chia m_chiajam psyllium flax pacha sesame sunflower pepitas walnuts raspberries kiwi m_lambstew"
+  fib: "driedbeans blackbeans chickpeas m_beans quinoa m_quinoa buckwheat m_buckwheat chia m_chiajam psyllium flax pacha sesame sunflower pepitas walnuts raspberries kiwi m_lambstew cranberrybeans adzuki millet amaranth teff gfoats hemp pecansshell walnutsshell hazelnutsshell blueberries blackberries strawberries cacaonibs"
 };
 
 const ECK_ALSO = { m_chickenstew: ["veg"], m_lambstew: ["veg"], m_bison: ["veg"] };
@@ -2110,7 +2111,12 @@ const ECK_FIBER_ID = { driedbeans:7, m_beans:7, blackbeans:7.5, chickpeas:6, qui
   chia:4, m_chiajam:4, psyllium:5, flax:2, pacha:2, sesame:1, sunflower:3, pepitas:1.7, walnuts:2, raspberries:4, kiwi:2, persimmon:6,
   artichoke:3, spinach:2, chard:1.8, zucchini:1, cucumber:0.5, snappeas:1.3, asparagus:1.8, leeks:0.5, onion:1, beets:1.7, butternut:3.4,
   acorn:4.5, piepumpkin:3, pumpkincan:3.5, sweetpotato:3.3, m_roastveg:3, edamame:4, mesclun:1, m_chickenstew:4, m_lambstew:6, m_bison:1,
-  inulin:3, chickpeaflour:2.5, buckwheatflour:3, peaprotein:0 };
+  inulin:3, chickpeaflour:2.5,
+  romaine:1, dandelion:1.9, endive:1.6, radicchio:0.4, microgreens:0.5, yellowsquash:1.2, chayote:2.2, okra:2, scallions:0.5, chives:0.1,
+  shallots:0.5, redonion:1, tomato:1.2, tomatillo:1.3, jicama:3, artichokefresh:7, delicata:2.5, kabocha:2.5, nopales:2, purslane:0.4,
+  cranberrybeans:7.5, adzuki:8, millet:1.1, amaranth:2.6, teff:3.5, gfoats:4, hemp:1, pecansshell:2.7, walnutsshell:2, hazelnutsshell:2.7,
+  blueberries:1.8, blackberries:4, strawberries:1.5, cherries:1.5, orange:3, mango:1.5, papaya:1.4, plums:1, apricots:1, figs:1.5,
+  watermelon:0.5, honeydew:0.7, banana:1.5, cacaonibs:4.5, bitterchoc:3, buckwheatflour:3, peaprotein:0 };
 const ECK_FIBER_WORD = { bean:7, lentil:7.8, chickpea:6, garbanzo:6, chia:4, flax:2, flaxseed:2, psyllium:5, quinoa:2.6, buckwheat:2.3, seed:2, berry:4, berri:4,
   kiwi:2, pacha:2, spinach:2, chard:1.8, kale:1.3, collard:2.6, zucchini:1, squash:3.4, cucumber:0.5, broccoli:2.6, cauliflower:1.4, cabbage:1,
   "bok choy":1, asparagu:1.8, lettuce:0.5, arugula:0.3, celery:0.8, leek:0.5, beet:1.7, mushroom:0.9, okra:2, brussel:2, "green bean":2, "snap pea":1.3,
