@@ -467,8 +467,9 @@ async function readLabelOnPhone(blob, el){
     ['avoid', 'vanilla', 'Vanilla', 'On your avoid list. Often in protein bars, granola, and yogurt.'],
     ['avoid', 'coconut(?: oil| milk| cream| flour| sugar| water| flakes)?|copra', 'Coconut', 'On your avoid list.'],
     ['avoid', 'brown sugar|cane sugar|coconut sugar|powdered sugar|sugar|honey|maple(?: syrup)?|molasses|corn syrup|candy|candies|syrup|frosting|icing|jam|jelly|caramel|dessert|ice cream|sorbet', 'Sweets and sugar', 'Break the Mold Tier 1 avoids sweets. Sweeten with berries, a little ripe persimmon or kiwi, and warm spices like cardamom or ginger.'],
-    ['limit', '(?:brown|wild|black|red|forbidden) rice', 'Whole-grain rice', 'Gentler on blood sugar than white rice, but still a lot of starch. Keep it small (1/2 cup cooked), at dinner, with protein and vegetables. (Out on Break the Mold Tier 2 with all grains.)'],
-    ['avoid', '(?:white|jasmine|basmati|sushi|arborio|sticky|instant|minute|fried|spanish|mexican|yellow|coconut) rice|risotto|rice (?:noodles?|flour|cakes?|crackers?|pasta|paper|milk|syrup)|rice(?! bran| vinegar)', 'White rice (high glycemic)', 'Rice that does not say brown, wild or black is almost always white rice. It spikes blood sugar fast (glycemic index about 73) and counts as a simple carb on Break the Mold Tier 1. Quinoa, buckwheat groats, or a small sweet potato instead. Rice in his part of a shared meal is for his plate only.'],
+    ['note', 'wild rice', 'Wild rice', 'Not true rice: it is the seed of a different grass, with more protein and fiber and a lower glycemic index (about 57). Fine in a normal portion with protein. Out on Break the Mold Tier 2 with all grains.'],
+    ['limit', '(?:brown|black|red|forbidden) rice', 'Whole-grain rice', 'Gentler on blood sugar than white rice, but still a lot of starch. Keep it small (1/2 cup cooked), at dinner, with protein and vegetables. (Out on Break the Mold Tier 2 with all grains.)'],
+    ['avoid', '(?:white|jasmine|basmati|sushi|arborio|sticky|instant|minute|fried|spanish|mexican|yellow|coconut) rice|risotto|rice (?:noodles?|flour|cakes?|crackers?|pasta|paper|milk|syrup)|rice(?! bran| vinegar)', 'White rice (high glycemic)', 'Rice that does not say brown, black or red is almost always white rice. It spikes blood sugar fast (glycemic index about 73) and counts as a simple carb on Break the Mold Tier 1. Quinoa, buckwheat groats, or a small sweet potato instead. Rice in his part of a shared meal is for his plate only.'],
     ['limit', 'white bread|white flour|all-purpose flour|bagels?|croissants?|saltines?|pretzels?|instant oatmeal|corn flakes|sugary cereals?|white pasta', 'Refined carbs', 'Your provider (11/25): complex carbs are good, refined carbs are not. Pick whole grains, beans and starchy vegetables.'],
     ['ask', 'pasta|spaghetti|noodles?|macaroni|ramen|lasagna', 'Pasta', 'Usually wheat. Gluten-free pasta is still a refined starch, so ask before using it.'],
     ['ask', 'pears?|quince', 'Pear or quince', 'Close relatives of apple. Persimmon or berries instead.'],
@@ -1058,7 +1059,7 @@ var HH = (function(){
     ['m_broth', 'Homemade chicken broth (from poaching)', 'cooked', 0, ''],
     ['driedbeans', 'Dried Anasazi or bolita beans', 'pantry', 1, 'anasazi bolita'], ['blackbeans', 'Canned black beans', 'pantry', 0],
     ['chickpeas', 'Canned chickpeas', 'pantry', 0, 'garbanzo'], ['pumpkincan', 'Canned pumpkin', 'pantry', 0], ['artichoke', 'Artichoke hearts in water', 'pantry', 0],
-    ['quinoa', 'Quinoa (dry)', 'pantry', 0], ['buckwheat', 'Buckwheat groats (dry)', 'pantry', 0], ['broth', 'Bonafide or Pacific chicken broth', 'pantry', 0, 'broth stock'],
+    ['quinoa', 'Quinoa (dry)', 'pantry', 0], ['buckwheat', 'Buckwheat groats (dry)', 'pantry', 0], ['wildrice', 'Wild rice (dry)', 'pantry', 0], ['broth', 'Bonafide or Pacific chicken broth', 'pantry', 0, 'broth stock'],
     ['chia', 'Chia seeds', 'pantry', 0], ['psyllium', 'Psyllium husk', 'pantry', 0], ['tahini', 'Tahini', 'pantry', 0], ['walnuts', 'Walnuts', 'pantry', 0],
     ['edamame', 'Frozen shelled edamame', 'pantry', 0], ['chickpeaflour', 'Chickpea flour', 'pantry', 0],
     ['buckwheatflour', 'Buckwheat flour', 'pantry', 0], ['sesame', 'Sesame seeds', 'pantry', 0], ['sunflower', 'Raw sunflower seeds', 'pantry', 0], ['pepitas', 'Raw pumpkin seeds', 'pantry', 0, 'pepitas'], ['cassavaflour', 'Cassava flour', 'pantry', 0], ['flax', 'Ground flaxseed', 'pantry', 0, 'flaxseed'], ['bakingpowder', 'Baking powder (aluminum-free)', 'spice', 0, '', '', 1], ['pineneedles', 'Fresh pine needles (a safe kind)', 'produce', 0], ['peaprotein', 'Pea protein powder', 'pantry', 0], ['steak', 'Steak (grass-fed)', 'meat', 0], ['soupbones', 'Beef soup bones', 'meat', 0], ['mesclun', 'Mesclun or other salad greens', 'produce', 0, 'lettuce greens'], ['tomatojuice', 'Tomato puree (plain)', 'pantry', 0], ['inulin', 'Agave inulin', 'pantry', 0], ['cardamom', 'Ground cardamom', 'spice', 0, '', '', 1], ['groundginger', 'Ground ginger', 'spice', 0, '', '', 1], ['parsley', 'Parsley', 'produce', 0], ['beefcheek', 'Beef cheek', 'meat', 0],
@@ -1119,7 +1120,7 @@ var HH = (function(){
     pacha: ['pacha'], creamcheese: ['cream cheese'], mozz: ['mozzarella|burrata'], feta: ['feta'], yogurt: ['yogh?urt|skyr|kefir'],
     salt: ['salt', 'garlic|celery'], pepper: ['black pepper|peppercorns?'], oliveoil: ['olive oil|avocado oil'], sesameoil: ['sesame oil'], turmeric: ['turmeric'], cumin: ['cumin'],
     coriander: ['coriander'], oregano: ['oregano'], thyme: ['thyme'], sage: ['sage'], bay: ['bay leaf|bay leaves'], cloves: ['cloves', 'garlic'], garlicpowder: ['garlic powder|granulated garlic'],
-    epazote: ['epazote'], brownrice: ['brown rice|wild rice|black rice|red rice', 'syrup|cake|cracker|flour|noodle'], whiterice: ['white rice|jasmine rice|basmati rice|sushi rice|arborio|rice', 'brown|wild|black|red|vinegar|milk|noodle|cake|flour|paper|cracker|bran'], potatoes: ['potato', 'sweet|chip'],
+    epazote: ['epazote'], wildrice: ['wild rice'], brownrice: ['brown rice|black rice|red rice', 'syrup|cake|cracker|flour|noodle'], whiterice: ['white rice|jasmine rice|basmati rice|sushi rice|arborio|rice', 'brown|wild|black|red|vinegar|milk|noodle|cake|flour|paper|cracker|bran'], potatoes: ['potato', 'sweet|chip'],
   };
   const MATCH_RE = Object.fromEntries(Object.entries(MATCH).map(([id, [yes, no]]) => [id, [
     new RegExp('(?<![a-z])(?:' + yes + ')(?:e?s)?(?![a-z])', 'i'), no ? new RegExp(no, 'i') : null]]));
@@ -1754,7 +1755,7 @@ var HH = (function(){
       const n = items.filter(i => state.pantry[i.id]).length;
       out.push(`<div class="card"><div class="section-h"><h2>${esc(cname)}</h2><span class="small muted">${n} of ${items.length}</span></div>
         ${cid === 'cooked' ? '<p class="small muted">Tick what\'s in your freezer or fridge after a cook day. Untick it when the last bag is gone.</p>' : ''}
-        ${cid === 'his' ? '<p class="small muted">Only for his plate. Potatoes are Break the Mold Tier 1 for you, and white rice is high glycemic (brown or wild rice only as a small dinner portion, and out on Tier 2).</p>' : ''}
+        ${cid === 'his' ? '<p class="small muted">Only for his plate. Potatoes are Break the Mold Tier 1 for you, and white rice is high glycemic (brown rice only as a small dinner portion, and out on Tier 2). Wild rice is not rice: it is with your grains.</p>' : ''}
         <div class="checks">${items.map(i => {
           const w = (i.custom || i.c === 'his') ? warnFor(i.n + ' ' + (i.label?.ingredients || '')) : null, wOff = w && (state.warnOff || {})[i.id] === w.text;
           const cov = coveredBy(i.id), as = i.custom ? matchIds(i.n).map(id => ITEM[id] && ITEM[id].n).filter(Boolean) : [];
