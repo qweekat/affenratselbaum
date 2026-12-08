@@ -467,7 +467,9 @@ async function readLabelOnPhone(blob, el){
     ['avoid', 'vanilla', 'Vanilla', 'On your avoid list. Often in protein bars, granola, and yogurt.'],
     ['avoid', 'coconut(?: oil| milk| cream| flour| sugar| water| flakes)?|copra', 'Coconut', 'On your avoid list.'],
     ['avoid', 'brown sugar|cane sugar|coconut sugar|powdered sugar|sugar|honey|maple(?: syrup)?|molasses|corn syrup|candy|candies|syrup|frosting|icing|jam|jelly|caramel|dessert|ice cream|sorbet', 'Sweets and sugar', 'Break the Mold Tier 1 avoids sweets. Sweeten with berries, a little ripe persimmon or kiwi, and warm spices like cardamom or ginger.'],
-    ['limit', 'white rice|white bread|white flour|all-purpose flour|bagels?|croissants?|saltines?|pretzels?|rice cakes?|instant oatmeal|corn flakes|sugary cereals?|white pasta', 'Refined carbs', 'Your provider (11/25): complex carbs are good, refined carbs are not. Pick whole grains, beans and starchy vegetables.'],
+    ['limit', '(?:brown|wild|black|red|forbidden) rice', 'Whole-grain rice', 'Gentler on blood sugar than white rice, but still a lot of starch. Keep it small (1/2 cup cooked), at dinner, with protein and vegetables. (Out on Break the Mold Tier 2 with all grains.)'],
+    ['avoid', '(?:white|jasmine|basmati|sushi|arborio|sticky|instant|minute|fried|spanish|mexican|yellow|coconut) rice|risotto|rice (?:noodles?|flour|cakes?|crackers?|pasta|paper|milk|syrup)|rice(?! bran| vinegar)', 'White rice (high glycemic)', 'Rice that does not say brown, wild or black is almost always white rice. It spikes blood sugar fast (glycemic index about 73) and counts as a simple carb on Break the Mold Tier 1. Quinoa, buckwheat groats, or a small sweet potato instead. Rice in his part of a shared meal is for his plate only.'],
+    ['limit', 'white bread|white flour|all-purpose flour|bagels?|croissants?|saltines?|pretzels?|instant oatmeal|corn flakes|sugary cereals?|white pasta', 'Refined carbs', 'Your provider (11/25): complex carbs are good, refined carbs are not. Pick whole grains, beans and starchy vegetables.'],
     ['ask', 'pasta|spaghetti|noodles?|macaroni|ramen|lasagna', 'Pasta', 'Usually wheat. Gluten-free pasta is still a refined starch, so ask before using it.'],
     ['ask', 'pears?|quince', 'Pear or quince', 'Close relatives of apple. Persimmon or berries instead.'],
     ['ask', 'egg whites?|meringue', 'Egg whites', 'Allergy unless baked into something.'],
@@ -1096,7 +1098,7 @@ var HH = (function(){
     ["gingerground", "Ground ginger", 'spice', 0, "", '', 1], ["marjoram", "Marjoram", 'spice', 0, "", '', 1],
     ["chileflakes", "Red chile flakes", 'spice', 0, "", '', 1], ["saffron", "Saffron", 'spice', 0, "", '', 1], ["nutmeg", "Nutmeg", 'spice', 0, "", '', 1],
     ["banana", "Bananas", 'produce', 0, ""],
-    ['rice', 'Rice', 'his', 0], ['potatoes', 'Potatoes', 'his', 1],
+    ['brownrice', 'Brown rice', 'his', 0], ['whiterice', 'White rice', 'his', 0], ['potatoes', 'Potatoes', 'his', 1],
   ].map(([id, n, c, local, alias = '', make = '', staple = 0]) => ({ id, n, c, local: !!local, alias, make, staple: !!staple }));
   // What else counts as each item, so things you type in ("kabocha", "black cod", "romaine") count for the meals that use them.
   // [words that match, words that rule it out]. Plurals match too.
@@ -1117,7 +1119,7 @@ var HH = (function(){
     pacha: ['pacha'], creamcheese: ['cream cheese'], mozz: ['mozzarella|burrata'], feta: ['feta'], yogurt: ['yogh?urt|skyr|kefir'],
     salt: ['salt', 'garlic|celery'], pepper: ['black pepper|peppercorns?'], oliveoil: ['olive oil|avocado oil'], sesameoil: ['sesame oil'], turmeric: ['turmeric'], cumin: ['cumin'],
     coriander: ['coriander'], oregano: ['oregano'], thyme: ['thyme'], sage: ['sage'], bay: ['bay leaf|bay leaves'], cloves: ['cloves', 'garlic'], garlicpowder: ['garlic powder|granulated garlic'],
-    epazote: ['epazote'], rice: ['rice', 'vinegar|milk|noodle|cake|flour|paper|cracker'], potatoes: ['potato', 'sweet|chip'],
+    epazote: ['epazote'], brownrice: ['brown rice|wild rice|black rice|red rice', 'syrup|cake|cracker|flour|noodle'], whiterice: ['white rice|jasmine rice|basmati rice|sushi rice|arborio|rice', 'brown|wild|black|red|vinegar|milk|noodle|cake|flour|paper|cracker|bran'], potatoes: ['potato', 'sweet|chip'],
   };
   const MATCH_RE = Object.fromEntries(Object.entries(MATCH).map(([id, [yes, no]]) => [id, [
     new RegExp('(?<![a-z])(?:' + yes + ')(?:e?s)?(?![a-z])', 'i'), no ? new RegExp(no, 'i') : null]]));
@@ -1213,7 +1215,7 @@ var HH = (function(){
       adapted: ['b_usual', 'b_steak', 'b_hash', 'l_greensbowl', 'l_beanbowl', 'l_salmonwraps', 'd_steak', 'd_beefsoup', 'd_braisedchicken', 'd_chili', 'd_chickentray', 's_hummus', 's_pepitas'],
       ings: ['Breakfasts: steak, cucumber and bread with cream cheese; buckwheat flatbread with hummus and cucumber; chicken breast, bread and cucumber; ground beef hash with potato and onion',
         'Lunches: Caesar with chicken or ground beef, mesclun and Pecorino; black bean tacos on corn tortillas; tuna salad with mayo in romaine wraps; black bean bowl with brown rice and tamari-lime',
-        'Dinners: ground beef with roasted potatoes and chard; steak, rice and mesclun; beef soup with potato, garlic and chard; chicken braised in broth with rice; chili with tomato juice and roasted sweet potato; chicken thighs roasted with garlic and potatoes',
+        'Dinners: ground beef with roasted potatoes and chard; steak, brown or white rice and mesclun; beef soup with potato, garlic and chard; chicken braised in broth with brown or white rice; chili with tomato juice and roasted sweet potato; chicken thighs roasted with garlic and potatoes',
         'Snacks: thawed cherries; pumpkin seeds; cucumbers and hummus; fresh berries; pickled beets'],
       steps: 'Daily start: cucumber and lime. Your versions swap out Pecorino, bottled dressings, mayo, tamari, corn tortillas and pickled beets, and keep potatoes and rice on his plate.' },
     { id: 'bx_gfapancakes', n: 'Gluten-free and vegan fluffy pancakes (after the mold diet)', site: GFA, src: 'https://glutenfreealice.com/', yields: '6 large pancakes', t: 'breakfast',
@@ -1313,16 +1315,16 @@ var HH = (function(){
       steps: 'Heat a bowl of chicken stew with a handful of spinach and pour into a wide-mouth thermos.' },
 
     // Dinner. Bases are mild and chili-free; your heat and his starch go on at the plate.
-    { id: 'd_chickenstew', n: 'Chicken butternut stew night', t: 'dinner', makes: 'reheat 10 min', shared: 1, his: 'rice',
-      ings: [['m_chickenstew', '2 bowls'], ['chard', 'a few leaves'], [['m_beans', 'blackbeans'], '1/2 cup (yours)'], ['lime', '1/2'], ['rice', '1 cup cooked', 'his']],
+    { id: 'd_chickenstew', n: 'Chicken butternut stew night', t: 'dinner', makes: 'reheat 10 min', shared: 1, his: 'brown or white rice',
+      ings: [['m_chickenstew', '2 bowls'], ['chard', 'a few leaves'], [['m_beans', 'blackbeans'], '1/2 cup (yours)'], ['lime', '1/2'], [['brownrice', 'whiterice'], '1 cup cooked', 'his']],
       plate: [['chicken', 1], ['butternut', 2], ['onion', 0.5], ['spinachc', 1], ['anasazi', 1], ['lime', 1], ['oliveoil', 0.5]],
-      steps: 'Reheat the stew and stir in chopped chard. You add beans and lime; he adds rice.' },
+      steps: 'Reheat the stew and stir in chopped chard. You add beans and lime; he adds brown or white rice.' },
     { id: 'd_bison', n: 'Bison skillet bowls', t: 'dinner', makes: 'reheat 10 min', shared: 1, his: 'potatoes',
       ings: [['m_bison', '2 portions'], [['m_quinoa', 'm_buckwheat'], '1/2 cup (yours)'], [['m_beans', 'blackbeans'], '1/2 cup (yours)'], ['feta', '1 oz'], ['jalapeno', '1, yours'], ['lime', '1/2'], ['cilantro', 'handful', 'opt'], ['potatoes', '1 to 2', 'his']],
       plate: [['bison', 1], ['zucchini', 0.5], ['onion', 0.5], ['quinoa', 1], ['anasazi', 1], ['feta', 1], ['lime', 1], ['cilantro', 1]],
       steps: 'Reheat the skillet meat. Yours goes over quinoa and beans with feta, jalapeño, lime and cilantro. His goes with potatoes.' },
-    { id: 'd_lamb', n: 'Lamb chickpea stew night', t: 'dinner', makes: 'reheat 10 min', shared: 1, his: 'rice',
-      ings: [['m_lambstew', '2 bowls'], ['spinach', '2 handfuls'], ['jalapeno', '1, yours', 'opt'], ['lime', '1/2'], ['rice', '1 cup cooked', 'his']],
+    { id: 'd_lamb', n: 'Lamb chickpea stew night', t: 'dinner', makes: 'reheat 10 min', shared: 1, his: 'brown or white rice',
+      ings: [['m_lambstew', '2 bowls'], ['spinach', '2 handfuls'], ['jalapeno', '1, yours', 'opt'], ['lime', '1/2'], [['brownrice', 'whiterice'], '1 cup cooked', 'his']],
       plate: [['lamb', 1], ['chickpeas', 0.75], ['pumpkin', 0.75], ['onion', 0.5], ['spinachc', 1], ['lime', 1], ['oliveoil', 0.5]],
       steps: 'Reheat the stew and stir in spinach. Add serrano and lime to yours. The chickpeas are your bean serving.' },
     { id: 'd_chickenplate', n: 'Shredded chicken plate', t: 'dinner', makes: 'warm 5 min', shared: 1, his: 'potatoes',
@@ -1333,9 +1335,9 @@ var HH = (function(){
       ings: [[['sablefish', 'trout'], '2 fillets, 3 to 4 oz each'], ['acorn', '1/2 small'], ['snappeas', '1 cup'], ['garlic', '2 cloves'], ['lime', '1/2'], ['potatoes', '1 to 2', 'his']],
       plate: [['sablefish', 1], ['acorn', 2], ['snappeas', 1], ['garlic', 1], ['lime', 1]],
       steps: 'Roast sliced acorn squash (and his potatoes) at 400 °F for 20 min. Add fish, snap peas and garlic, no oil, and bake 10 to 12 min more. Finish with lime.' },
-    { id: 'd_beansoup', n: 'Black bean pumpkin soup', t: 'dinner', makes: 'one pot · 15 min · 4 bowls', shared: 1, his: 'rice',
+    { id: 'd_beansoup', n: 'Black bean pumpkin soup', t: 'dinner', makes: 'one pot · 15 min · 4 bowls', shared: 1, his: 'brown or white rice',
       ings: [['onion', '1'], ['garlic', '3 cloves'], ['oliveoil', '2 tsp'], ['blackbeans', '1 can'], ['pumpkincan', '1 can'], ['zucchini', '1', 'opt'], ['cumin', '1 tsp'], ['turmeric', '1 tsp'],
-        [['broth', 'm_broth'], '3 cups'], ['spinach', '2 handfuls'], ['jalapeno', '1, yours', 'opt'], ['rice', '1 cup cooked', 'his']],
+        [['broth', 'm_broth'], '3 cups'], ['spinach', '2 handfuls'], ['jalapeno', '1, yours', 'opt'], [['brownrice', 'whiterice'], '1 cup cooked', 'his']],
       plate: [['blackbeans', 0.5], ['pumpkin', 0.5], ['zucchini', 0.25], ['onion', 0.5], ['spinachc', 0.5], ['oliveoil', 0.5]],
       steps: 'Soften onion and garlic in oil. Add beans, pumpkin, zucchini, spices and broth; simmer 10 min. Mash some beans and stir in spinach. Jalapeño goes in your bowl only.' },
     { id: 'd_beefquinoa', n: 'Beef and quinoa skillet', t: 'dinner', makes: 'one pan · 20 min', shared: 1, his: 'potatoes',
@@ -1350,19 +1352,19 @@ var HH = (function(){
     { id: 'r_meatballs', n: 'Sesame ginger meatballs', t: 'batch', makes: '18 meatballs · 25 min', shared: 1,
       ings: [['bison', '1 lb'], ['onion', '1/4 cup chopped'], ['cilantro', '1/4 cup chopped (in place of parsley)'], ['garlic', '3 cloves'], ['ginger', '1 tbsp grated'], ['sesame', '1 tbsp'], ['salt', '1/2 tsp']],
       steps: 'Mix everything by hand and roll into 18 balls of about 2 tbsp. Cook in a pan on medium-high with the lid on for 10 min, then uncover and brown about 5 min more until cooked through. Freeze in portions of 6. Idea from Bake It Paleo, bakeitpaleo.com/paleo-sesame-ginger-meatballs.' },
-    { id: 'd_meatballs', n: 'Sesame ginger meatball bowl', t: 'dinner', makes: 'reheat 10 min', shared: 1, his: 'rice',
-      ings: [['m_meatballs', '6 meatballs'], ['snappeas', '1 cup'], ['cucumber', '1/2'], ['tahini', '1 tbsp'], ['lime', '1/2'], ['sesameoil', '1 tsp'], ['ginger', '1/2 tsp grated'], ['sesame', 'sprinkle', 'opt'], ['rice', '1 cup cooked', 'his']],
+    { id: 'd_meatballs', n: 'Sesame ginger meatball bowl', t: 'dinner', makes: 'reheat 10 min', shared: 1, his: 'brown or white rice',
+      ings: [['m_meatballs', '6 meatballs'], ['snappeas', '1 cup'], ['cucumber', '1/2'], ['tahini', '1 tbsp'], ['lime', '1/2'], ['sesameoil', '1 tsp'], ['ginger', '1/2 tsp grated'], ['sesame', 'sprinkle', 'opt'], [['brownrice', 'whiterice'], '1 cup cooked', 'his']],
       plate: [['bison', 1], ['snappeas', 1], ['cucumber', 1], ['tahini', 0.5], ['sesameoil', 0.5], ['lime', 1], ['sesame', 0.5]],
-      steps: 'Warm the meatballs in a covered pan with a splash of water. Sauce: stir the tahini with the lime juice, sesame oil, ginger and a little water (in place of coconut aminos, sriracha and tapioca). Serve over snap peas and cucumber with sesame seeds. He adds rice.' },
+      steps: 'Warm the meatballs in a covered pan with a splash of water. Sauce: stir the tahini with the lime juice, sesame oil, ginger and a little water (in place of coconut aminos, sriracha and tapioca). Serve over snap peas and cucumber with sesame seeds. He adds brown or white rice.' },
     { id: 'r_barbacoa', n: 'Beef cheek barbacoa (no chile)', t: 'batch', makes: 'about 6 portions · overnight, then 4 to 10 hours', shared: 1,
       ings: [['beefcheek', '3 lb, trimmed'], [['broth', 'm_broth'], '1/4 cup'], ['salt', '1 tbsp'], ['cumin', '2 tsp'], ['pepper', '1 tsp', 'opt'], ['oregano', '1 tsp'], ['garlic', '4 cloves'], ['onion', '1/2'], ['bay', '1']],
       steps: 'Rub the meat with the salt, cumin, pepper, oregano and minced garlic. Wrap it tightly in foil with the broth, chopped onion and bay leaf, and leave it in the fridge overnight. Cook until it falls apart: slow cooker on low about 10 hours, or a covered pot in a 300 °F oven 4 to 5 hours. Chop fine and pick out any gristle. It shrinks by almost half. Chile powder goes on your plate only. Freeze in portions. From a printed barbacoa norteña recipe.' },
-    { id: 'd_barbacoa', n: 'Barbacoa bowls', t: 'dinner', makes: 'reheat 10 min', shared: 1, his: 'rice',
-      ings: [['m_barbacoa', '1 portion'], [['m_beans', 'blackbeans'], '1/2 cup (yours)'], ['spinach', '2 handfuls'], ['cilantro', 'handful'], ['lime', '1/2'], ['jalapeno', '1, yours', 'opt'], ['rice', '1 cup cooked', 'his']],
+    { id: 'd_barbacoa', n: 'Barbacoa bowls', t: 'dinner', makes: 'reheat 10 min', shared: 1, his: 'brown or white rice',
+      ings: [['m_barbacoa', '1 portion'], [['m_beans', 'blackbeans'], '1/2 cup (yours)'], ['spinach', '2 handfuls'], ['cilantro', 'handful'], ['lime', '1/2'], ['jalapeno', '1, yours', 'opt'], [['brownrice', 'whiterice'], '1 cup cooked', 'his']],
       plate: [['bison', 1], ['anasazi', 1], ['spinach', 1], ['onion', 0.25], ['cilantro', 1], ['lime', 1]],
-      steps: 'Reheat the barbacoa with a splash of its juices. Yours goes over beans and spinach with cilantro, lime and chile if you like. He adds rice.' },
-    { id: 'd_sesamechicken', n: 'Sesame chicken skillet', t: 'dinner', makes: 'one pan · 25 min', shared: 1, his: 'rice',
-      ings: [['chicken', '1.5 lb thighs, bite-size'], ['oliveoil', '2 tsp'], ['snappeas', '1 cup'], ['sesameoil', '1 tsp'], ['garlic', '2 cloves'], ['ginger', '1 tsp grated'], ['salt', '1/2 tsp'], ['lime', '1/2'], ['sesame', '1 tbsp'], ['basil', 'chives to finish', 'opt'], ['jalapeno', 'pepper flakes, yours', 'opt'], ['rice', '1 cup cooked', 'his']],
+      steps: 'Reheat the barbacoa with a splash of its juices. Yours goes over beans and spinach with cilantro, lime and chile if you like. He adds brown or white rice.' },
+    { id: 'd_sesamechicken', n: 'Sesame chicken skillet', t: 'dinner', makes: 'one pan · 25 min', shared: 1, his: 'brown or white rice',
+      ings: [['chicken', '1.5 lb thighs, bite-size'], ['oliveoil', '2 tsp'], ['snappeas', '1 cup'], ['sesameoil', '1 tsp'], ['garlic', '2 cloves'], ['ginger', '1 tsp grated'], ['salt', '1/2 tsp'], ['lime', '1/2'], ['sesame', '1 tbsp'], ['basil', 'chives to finish', 'opt'], ['jalapeno', 'pepper flakes, yours', 'opt'], [['brownrice', 'whiterice'], '1 cup cooked', 'his']],
       plate: [['chicken', 1], ['snappeas', 1], ['sesame', 0.5], ['sesameoil', 0.5], ['oliveoil', 0.5], ['lime', 1]],
       steps: 'Brown the chicken in the olive oil on medium-high about 15 min, adding the snap peas for the last 3. Off the heat, stir in the sesame oil, garlic, ginger, salt and lime (in place of coconut aminos, fish sauce and tapioca), then the sesame seeds and chives. Pepper flakes go on your plate. Idea from Bake It Paleo, bakeitpaleo.com/paleo-sesame-chicken-recipe.' },
     { id: 's_crackers', n: 'Herb seed crackers', t: 'snack', makes: 'oven · 35 min · 3 to 4 dozen',
@@ -1410,18 +1412,18 @@ var HH = (function(){
       ings: [['salmoncan', '1 can'], ['cucumber', '1/2, diced'], ['onion', '2 tbsp, minced'], ['oliveoil', '2 tsp'], ['lime', '1/2'], ['mesclun', 'large leaves to wrap']],
       plate: [['salmon', 1], ['cucumber', 1], ['onion', 0.25], ['oliveoil', 1], ['lime', 1], ['lettuce', 0.5]],
       steps: 'Your tuna salad wraps with canned salmon, and oil and lime in place of mayo. Mix and spoon into the leaves.' },
-    { id: 'd_steak', n: 'Steak with greens and quinoa', t: 'dinner', makes: '20 min', shared: 1, his: 'rice',
-      ings: [['steak', '4 oz each'], ['mesclun', '2 cups'], ['cucumber', '1/2'], ['oliveoil', '2 tsp'], ['lime', '1/2'], [['m_quinoa', 'quinoa'], '1/2 cup (yours)'], ['rice', '1 cup cooked', 'his']],
+    { id: 'd_steak', n: 'Steak with greens and quinoa', t: 'dinner', makes: '20 min', shared: 1, his: 'brown or white rice',
+      ings: [['steak', '4 oz each'], ['mesclun', '2 cups'], ['cucumber', '1/2'], ['oliveoil', '2 tsp'], ['lime', '1/2'], [['m_quinoa', 'quinoa'], '1/2 cup (yours)'], [['brownrice', 'whiterice'], '1 cup cooked', 'his']],
       plate: [['bison', 1], ['lettuce', 1], ['cucumber', 1], ['oliveoil', 1], ['lime', 1], ['quinoa', 1]],
-      steps: 'Sear the steak and rest it. Toss the greens and cucumber with oil and lime. Yours with quinoa, his with rice.' },
+      steps: 'Sear the steak and rest it. Toss the greens and cucumber with oil and lime. Yours with quinoa, his with brown or white rice.' },
     { id: 'd_beefsoup', n: 'Beef bone soup with chard', t: 'dinner', makes: 'pot · 3 to 4 hours · freezes', shared: 1, his: 'potatoes',
       ings: [['soupbones', '2 to 3 lb'], ['onion', '1'], ['garlic', '6 cloves'], ['bay', '2'], ['salt', 'to taste'], ['butternut', '2 cups cubed (yours)'], [['chard', 'spinach'], '1 bunch'], ['potatoes', '2, cubed', 'his']],
       plate: [['bison', 1], ['butternut', 1], ['spinachc', 1], ['onion', 0.5], ['garlic', 1]],
       steps: 'Cover the bones with water, add onion, garlic and bay, and simmer 3 to 4 hours at your altitude. Pull the meat off the bones, add squash (and his potatoes in a separate pot or bag) for the last 25 min, and the chard at the end.' },
-    { id: 'd_braisedchicken', n: 'Chicken braised in broth with chard', t: 'dinner', makes: 'one pot · 40 min', shared: 1, his: 'rice',
-      ings: [['chicken', '1 lb'], [['broth', 'm_broth'], '2 cups'], ['onion', '1'], ['garlic', '3 cloves'], ['thyme', '1 tsp'], [['chard', 'spinach'], '1 bunch'], [['m_quinoa', 'quinoa'], '1/2 cup (yours)'], ['rice', '1 cup cooked', 'his']],
+    { id: 'd_braisedchicken', n: 'Chicken braised in broth with chard', t: 'dinner', makes: 'one pot · 40 min', shared: 1, his: 'brown or white rice',
+      ings: [['chicken', '1 lb'], [['broth', 'm_broth'], '2 cups'], ['onion', '1'], ['garlic', '3 cloves'], ['thyme', '1 tsp'], [['chard', 'spinach'], '1 bunch'], [['m_quinoa', 'quinoa'], '1/2 cup (yours)'], [['brownrice', 'whiterice'], '1 cup cooked', 'his']],
       plate: [['chicken', 1], ['spinachc', 1], ['onion', 0.5], ['garlic', 1], ['quinoa', 1]],
-      steps: 'Brown the chicken lightly, add onion, garlic, thyme and broth, cover and simmer 30 min. Stir in the chard for the last 3 min. Yours over quinoa, his over rice. (Your plan used beef broth; use one you have checked.)' },
+      steps: 'Brown the chicken lightly, add onion, garlic, thyme and broth, cover and simmer 30 min. Stir in the chard for the last 3 min. Yours over quinoa, his over brown or white rice. (Your plan used beef broth; use one you have checked.)' },
     { id: 'd_chili', n: 'Bison chili, chile on your plate', t: 'dinner', makes: 'one pot · 40 min · freezes', shared: 1, his: 'potatoes',
       ings: [['bison', '1 lb'], ['onion', '1'], ['garlic', '3 cloves'], ['cumin', '2 tsp'], ['oregano', '1 tsp'], ['tomatojuice', '1 cup'], [['m_beans', 'blackbeans'], '1 can or 1 1/2 cups'], ['sweetpotato', '1, roasted (yours)'], ['jalapeno', 'yours', 'opt'], ['potatoes', 'roasted', 'his']],
       plate: [['bison', 1], ['onion', 0.5], ['tomato', 1], ['blackbeans', 0.5], ['sweetpotato', 0.5]],
@@ -1443,8 +1445,8 @@ var HH = (function(){
       plate: [['buckwheat', 1.5], ['yogurt', 0.25], ['raspberries', 0.5], ['bison', 1], ['oliveoil', 0.5]],
       bake: { soda: 0.5, liq: 1.2 },
       steps: 'Mix the flours, soda and salt. Stir in about 2/3 cup water, the yogurt and stevia to a thick batter, then fold in the berries (in place of maple syrup, vanilla and chocolate chips; extra buckwheat flour and psyllium stand in for the coconut flour). Cook 1/4 cup per pancake in a lightly oiled covered pan on medium, flip once. Two pancakes is one serving, with patties on the side for protein; the rest freeze. Adapted from Bake It Paleo\'s fluffy buckwheat pancakes.' },
-    { id: 'd_thermossoup', n: 'Thermos chicken squash soup', t: 'dinner', makes: 'fuel saver · 10 min boil', shared: 1, his: 'rice',
-      ings: [['chicken', '8 oz'], ['butternut', '1 cup cubed'], ['leeks', '1'], ['ginger', '1 tsp grated'], [['broth', 'm_broth'], '3 cups'], ['spinach', 'handful'], ['rice', '1 cup cooked', 'his']],
+    { id: 'd_thermossoup', n: 'Thermos chicken squash soup', t: 'dinner', makes: 'fuel saver · 10 min boil', shared: 1, his: 'brown or white rice',
+      ings: [['chicken', '8 oz'], ['butternut', '1 cup cubed'], ['leeks', '1'], ['ginger', '1 tsp grated'], [['broth', 'm_broth'], '3 cups'], ['spinach', 'handful'], [['brownrice', 'whiterice'], '1 cup cooked', 'his']],
       plate: [['chicken', 1], ['butternut', 2], ['onion', 0.5], ['spinach', 1]],
       steps: 'Boil everything but the spinach for 10 min, pour into a wide-mouth thermos and leave 4 to 6 hours. Stir in spinach.' },
 
@@ -1462,6 +1464,8 @@ var HH = (function(){
   let state = {};
   try { state = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
   state = Object.assign({ pantry: {}, custom: [], plan: {}, mine: [], tab: 'pantry', filter: 'all', got: {}, days: 7 }, state);
+  // 1.78.1: "Rice" split into brown and white. Plain rice in the pantry is almost always white.
+  if (state.pantry.rice) { state.pantry.whiterice = state.pantry.whiterice || state.pantry.rice; delete state.pantry.rice; }
   let memo = null;   // what you have and how items sit with your rules, worked out again after each change
   const save = () => { memo = null; try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} queueReady(); };
   let readyT = null;
@@ -1750,9 +1754,9 @@ var HH = (function(){
       const n = items.filter(i => state.pantry[i.id]).length;
       out.push(`<div class="card"><div class="section-h"><h2>${esc(cname)}</h2><span class="small muted">${n} of ${items.length}</span></div>
         ${cid === 'cooked' ? '<p class="small muted">Tick what\'s in your freezer or fridge after a cook day. Untick it when the last bag is gone.</p>' : ''}
-        ${cid === 'his' ? '<p class="small muted">Only for his plate. Potatoes are Break the Mold Tier 1 for you.</p>' : ''}
+        ${cid === 'his' ? '<p class="small muted">Only for his plate. Potatoes are Break the Mold Tier 1 for you, and white rice is high glycemic (brown or wild rice only as a small dinner portion, and out on Tier 2).</p>' : ''}
         <div class="checks">${items.map(i => {
-          const w = i.custom ? warnFor(i.n + ' ' + (i.label?.ingredients || '')) : null, wOff = w && (state.warnOff || {})[i.id] === w.text;
+          const w = (i.custom || i.c === 'his') ? warnFor(i.n + ' ' + (i.label?.ingredients || '')) : null, wOff = w && (state.warnOff || {})[i.id] === w.text;
           const cov = coveredBy(i.id), as = i.custom ? matchIds(i.n).map(id => ITEM[id] && ITEM[id].n).filter(Boolean) : [];
           return `<label><input type="checkbox" data-item="${i.id}" ${state.pantry[i.id] ? 'checked' : ''}><span>${esc(i.n)}${localNow(i) ? ' <span class="loc">local now</span>' : ''}
             ${cov ? `<br><span class="small muted">Covered by ${esc(cov.join(', '))}</span>` : ''}${!i.custom ? labelLine(i.label) : ''}${w && !wOff ? ` <button class="wdot ${w.lvl}" data-wdot="${i.id}" aria-expanded="${WARN_OPEN.has(i.id)}" aria-label="Food warning for ${esc(i.n)}"></button>` : ''}${w && !wOff && WARN_OPEN.has(i.id) ? `<span class="wbox"><span class="warn-line ${w.lvl}">${esc(w.text)}</span><button class="btn ghost sm" data-woff="${i.id}">Not a problem, hide it</button></span>` : ''}
@@ -2115,6 +2119,12 @@ var HH = (function(){
     return [...by].sort((a, b) => ORDER.indexOf(a[1].lvl) - ORDER.indexOf(b[1].lvl)).map(([label, x]) =>
       `<p class="need small"><span class="pill ${x.lvl === 'avoid' ? 'avoid' : 'limit'}">${name[x.lvl] || x.lvl}</span> <b>${esc(label)}</b> (${esc([...x.words].join(', '))})${x.why ? `. <span class="muted">${esc(x.why)}</span>` : ''}</p>`).join('');
   }
+  // His-plate foods stay out of your counts, but if your rules flag them, say so: they are not for your plate.
+  function hisFlagHtml(text) {
+    const seen = new Set();
+    return scan(String(text)).filter(x => x.rule.level !== 'note' && !seen.has(x.rule.label) && seen.add(x.rule.label))
+      .map(x => ` <span class="pill ${x.rule.level}" title="${esc(x.rule.why)}">${x.rule.level === 'avoid' ? 'not for you' : 'yours: small portion only'}: ${esc(x.rule.label)}</span>`).join('');
+  }
   function mealCard(r) {
     const nd = needs(r);
     const hard = hardBuy(nd), nBuy = hard.length;
@@ -2141,7 +2151,8 @@ var HH = (function(){
     const ingList = r.ings.map(e => {
       const ok = okIds(e).some(has);
       const names = idsOf(e).map(id => ITEM[id]?.n || id).join(' or ');
-      const tag = e[2] === 'opt' ? ' <span class="muted">(optional)</span>' : e[2] === 'his' ? ' <span class="muted">(his)</span>' : '';
+      const hisFlag = e[2] === 'his' ? hisFlagHtml(names) : '';
+      const tag = e[2] === 'opt' ? ' <span class="muted">(optional)</span>' : e[2] === 'his' ? ' <span class="muted">(his)</span>' + hisFlag : '';
       return `<li class="${ok ? 'have' : 'miss'}">${ok ? '✓' : '○'} ${esc(names)}, ${esc(e[1])}${tag}</li>`;
     }).join('');
     const inPlan = state.plan[r.id] || 0;
@@ -2154,7 +2165,7 @@ var HH = (function(){
       ${cookList.length ? `<p class="need">Cook first: ${cookList.join(', ')}</p>` : ''}
       ${buyList.length ? `<p class="need">Buy: ${buyList.join(', ')}</p>` : ''}
       ${soft.length ? `<p class="small muted">Check you have: ${soft.map(id => esc(ITEM[id].n)).join(', ')}</p>` : ''}
-      ${r.his ? `<p class="small muted">He adds ${esc(r.his)}.</p>` : ''}
+      ${r.his ? `<p class="small muted">He adds ${esc(r.his)}.${hisFlagHtml(r.his)}</p>` : ''}
       ${altHtml(r.bake)}
       ${r.shared || r.t === 'batch' ? HH.tableHtml(hhText(r), HHH, { title: 'At the table' }) : ''}
       <details><summary>Ingredients and steps</summary><ul>${ingList}</ul>${r.steps ? `<p class="small" style="margin-top:6px;white-space:pre-line">${esc(r.steps)}</p>` : ''}</details>
