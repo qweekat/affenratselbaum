@@ -171,8 +171,9 @@ table.rep th{color:var(--muted);font-weight:700}
 "use strict";
 const LS_KEY = "dh-me-v1";
 
-const APP_VERSION = "1.78.2";
+const APP_VERSION = "1.79.0";
 const CHANGES = [
+  {v:"1.79.0", date:"2026-12-12", items:["Bowel movements are their own section on Lite and Today, no longer a checklist tick. Tap the button that fits each time you go (Hard, Well-formed, Soft, Loose, Watery) and it logs one with the time. Tap a time to change it, or the ✕ to remove one.","Reports and Since my last visit show how many a day and what kind. Older days that only had the tick count as one."]},
   {v:"1.78.2", date:"2026-12-08", items:["Wild rice is not rice: it has its own rule and its own pantry item, Wild rice (dry), with your grains. It is fine in a normal portion with protein, and out on Tier 2 with all grains. Brown, black and red rice keep the small-portion flag."]},
   {v:"1.78.1", date:"2026-12-08", items:["Rice is flagged now. Plain rice, white, jasmine, basmati, risotto and rice noodles are avoid (high glycemic, and a simple carb on Break the Mold Tier 1). Brown, wild and black rice are keep-occasional: a small portion at dinner with protein, and out on Tier 2.","Shared meals: his rice and potatoes still stay out of your counts, but now show a 'not for you' flag in the recipe.","Rice is two pantry items now, Brown rice and White rice, each with its own flag (tap the dot). Recipes say brown or white rice instead of just rice. If you had Rice ticked, it moved to White rice."]},
   {v:"1.78.0", date:"2026-12-08", items:["Pantry: about 75 more approved foods to tick, from Dr. Crista's eat list and your rules. These include more greens and summer squash, onions, scallions, chives, liver and other proteins, more beans and Tier 1 grains, in-shell nuts, hemp, olives, bitter chocolate, green and dandelion teas, fruit, and herbs and spices. Foods that clash with your allergy or avoid lists were left out.","When Tier 2 is on, the fruit, starchy squash and grains among them are flagged as usual. How today is going counts the new foods too."]},
@@ -1462,7 +1463,7 @@ function itemsFor(d, plain){
   if(S.on.treat && r("e")) add({id:"treat", time:parseTime(T.treat), kind:"habit", title:"Evening treat: "+r("e").n, detail:r("e").d});
   if(S.on.water) parseTimes(T.water).forEach(t=>add({id:"water:"+t, time:t, kind:"water", title:"Glass of water", detail:"Goal "+S.waterGoal+" oz today. Altitude and psyllium both need it."}));
   if(S.on.routine!==false) for(const r of (S.routine||[])){
-    if(!r.active || !dueOn(r,d)) continue;
+    if(!r.active || !dueOn(r,d) || r.id==="bm") continue; // bowel movements have their own section (bmHtml)
     const ts = parseTimes(r.times).length ? parseTimes(r.times) : (clockTime(r.id) ? [clockTime(r.id)] : []);
     if(!ts.length){ const n=Math.max(1,Math.min(4,Number(r.perDay)||1)); for(let k=1;k<=n;k++) add({id:"rt:"+r.id+(n>1?":n"+k:""), time:null, kind:"routine", title:r.name+(n>1?" ("+k+" of "+n+")":""), detail:r.how}); continue; }
     ts.forEach(t=>add({id:"rt:"+r.id+":"+t, time:t, kind:"routine", title:r.name, detail:r.how, pending:r.pending, weekly:!!(r.days&&r.days.length), where:r.where||"home", routineId:r.id}));
@@ -1694,6 +1695,20 @@ function feelHtml(key, lg){
 }
 
 
+const BM_Q = [["hard","Hard"],["formed","Well-formed"],["soft","Soft"],["loose","Loose"],["watery","Watery"]];
+const bmWord = q=> (BM_Q.find(([k])=>k===q)||[,"Logged"])[1];
+const bmList = lg=> (lg&&lg.bm)||[];
+const bmCount = lg=> bmList(lg).length || (lg&&lg.done&&Object.keys(lg.done).some(k=>k.startsWith("rt:bm")) ? 1 : 0);
+const bmText = lg=>{ const l = bmList(lg); if(!l.length) return bmCount(lg) ? "1 (checked off)" : "none"; return l.length+": "+l.map(x=>bmWord(x.q).toLowerCase()).join(", "); };
+function bmHtml(key, lg){
+  if(!(S.routine||[]).some(r=>r.id==="bm" && r.active)) return "";
+  const l = bmList(lg), n = l.length;
+  return `<section class="panel" id="bm-sec"><div class="lrow"><div><b>Bowel movements</b><br><small class="muted">${n?n+" today":"None yet today"}. Goal: 1 to 2 well-formed a day.</small></div></div>
+    <div class="chips" style="gap:6px;margin-top:6px">${BM_Q.map(([q,w])=>`<button class="btn ${q==="formed"?"":"ghost"}" data-bm="${q}" data-day="${key}">${w}</button>`).join("")}</div>
+    ${n?`<div class="chips" style="gap:6px;margin-top:8px">${l.map((x,i)=>`<span class="chip">${esc(bmWord(x.q))} <input type="time" class="evtime" data-bmtime="${i}" data-day="${key}" value="${esc(x.t||"")}" aria-label="${esc(bmWord(x.q))} time, tap to change"> <button class="linkbtn" data-bmdel="${i}" data-day="${key}" aria-label="Remove this one">✕</button></span>`).join("")}</div>`:""}
+    <small class="muted">Tap the one that fits each time you go. Tell your provider if you go a day or more without one.</small></section>`;
+}
+
 function prnHtml(key, lg){
   const list = S.supplements.filter(s=>s.active && s.asNeeded); if(!list.length) return "";
   const taken = lg.prn||[];
@@ -1799,7 +1814,7 @@ function renderDay(offset){
       ${ed?"":`<button class="linkbtn" data-iedit="${esc(it.id)}" data-day="${key}" style="margin-right:14px">Change</button>`}${offset===0&&!done&&!ms&&!it.skip&&missable(it)?`<button class="linkbtn" data-miss="${esc(it.id)}" data-day="${key}" style="margin-right:14px">Missed it</button>`:""}${it.kind==="supp"||it.kind==="routine"||it.kind==="meal"?`<button class="linkbtn" data-noteabout="${esc(it.kind==="meal"?it.title.replace(/^[^:]+: /,""):it.title)}">Add a note</button>`:""}</div></li>`;
   }
   h += `</ol></section>`;
-  if(offset<=0) h += prnHtml(key, lg);
+  if(offset<=0) h += bmHtml(key, lg) + prnHtml(key, lg);
   if(offset===0) h += liteSetWhenHtml();
   h += ovBox + factsBox;
   if(untimed.length){
@@ -2316,6 +2331,7 @@ function renderLite(){
     </section>
     ${typeof PHX!=="undefined"&&PHX.waterHtml?PHX.waterHtml(lg):`<section class="panel"><div class="lrow"><div><b>Water</b><br><small class="muted">${r1w(oz)} of ${esc(goal)} oz</small></div><button class="btn" data-sip="8">+8 oz</button></div></section>`}
     ${liteFeelHtml(key)}
+    ${bmHtml(key, lg)}
     ${prnHtml(key, lg)}
     ${ateListHtml(key, true)}
     ${eatCheckHtml(key)}
@@ -2540,7 +2556,7 @@ function dayRow(d){
   const has = !!S.log[key]; // no log means the app wasn't used that day: leave it out of averages
   return {key, d, done, total:its.length, pct: has&&its.length?Math.round(done/its.length*100):null,
     oz: has ? Number(lg.oz ?? (Number(lg.water)||0)*(Number(S.glassOz)||16))||0 : null, feel:f,
-    bm: Object.keys(lg.done).some(k=>k.startsWith("rt:bm")), flare: flareOn(d), fiber: fiberInfo(d).w,
+    bm: bmCount(lg), bmText: bmText(lg), flare: flareOn(d), fiber: fiberInfo(d).w,
     missed: notes.filter(n=>n.missed), notes: notes.filter(n=>!n.missed)};
 }
 function rangeRows(end, n){ const out=[]; for(let i=n-1;i>=0;i--) out.push(dayRow(addDays(end,-i))); return out; }
@@ -2549,15 +2565,15 @@ function summary(rows){
   const goal = Number(S.waterGoal)||80;
   return {days: rows.length, pct: avg(rows.map(r=>r.pct)), oz: avg(rows.map(r=>r.oz)), goalDays: rows.filter(r=>r.oz!=null&&r.oz>=goal).length, used: rows.filter(r=>r.pct!=null||r.oz!=null).length,
     overall: avg(rows.map(r=>r.feel.overall)), energy: avg(rows.map(r=>r.feel.energy)), mood: avg(rows.map(r=>r.feel.mood)), gut: avg(rows.map(r=>r.feel.gut)),
-    sleep: avg(rows.map(r=>r.feel.sleep)), symptoms: avg(rows.map(r=>r.feel.symptoms)), bm: rows.filter(r=>r.bm).length, flare: rows.filter(r=>r.flare).length,
+    sleep: avg(rows.map(r=>r.feel.sleep)), symptoms: avg(rows.map(r=>r.feel.symptoms)), bm: rows.filter(r=>r.bm).length, bmAvg: avg(rows.filter(r=>S.log[r.key]).map(r=>r.bm)), bmQ: rows.reduce((o,r)=>{ for(const x of bmList(S.log[r.key])) o[x.q]=(o[x.q]||0)+1; return o; },{}), flare: rows.filter(r=>r.flare).length,
     missed: rows.reduce((s,r)=>s+r.missed.length,0)};
 }
 const dLabel = d=> DAYS[d.getDay()]+" "+(d.getMonth()+1)+"/"+d.getDate();
 const csvCell = v=>{ v = v==null?"":String(v); return /[",\n]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; };
 function rowsCsv(rows){
-  const head = ["Date","Checklist done","Checklist total","Checklist %","Water oz","Water goal oz","Overall","Energy","Mood","Digestion","Sleep","Symptoms (5 = none)","Bowel check done","Flare-up mode","Fiber week","Feeling note","Missed","Notes"];
+  const head = ["Date","Checklist done","Checklist total","Checklist %","Water oz","Water goal oz","Overall","Energy","Mood","Digestion","Sleep","Symptoms (5 = none)","Bowel movements","Bowel quality","Flare-up mode","Fiber week","Feeling note","Missed","Notes"];
   const lines = [head, ...rows.map(r=>[r.key, r.done, r.total, r.pct, r.oz, S.waterGoal, r.feel.overall, r.feel.energy, r.feel.mood, r.feel.gut, r.feel.sleep, r.feel.symptoms,
-    r.bm?"yes":"no", r.flare?"yes":"no", r.fiber, r.feel.note||"", r.missed.map(n=>n.about+": "+n.text).join(" | "), r.notes.map(n=>(n.about?n.about+": ":"")+n.text+(n.feel?" ("+n.feel+")":"")).join(" | ")])];
+    r.bm, r.bmText, r.flare?"yes":"no", r.fiber, r.feel.note||"", r.missed.map(n=>n.about+": "+n.text).join(" | "), r.notes.map(n=>(n.about?n.about+": ":"")+n.text+(n.feel?" ("+n.feel+")":"")).join(" | ")])];
   return lines.map(l=>l.map(csvCell).join(",")).join("\r\n");
 }
 function sumLines(sm){
@@ -2567,7 +2583,7 @@ function sumLines(sm){
   if(sm.used<sm.days) b.push(`Days with no app use: ${sm.days-sm.used}`);
   if(sm.overall!=null) b.push(`How I felt (1 to 5): overall ${sm.overall}`+[["energy","energy"],["mood","mood"],["gut","digestion"],["sleep","sleep"],["symptoms","symptoms (5 = none)"]].filter(([k])=>sm[k]!=null).map(([k,n])=>`, ${n} ${sm[k]}`).join(""));
   else b.push("How I felt: no check-ins yet");
-  b.push(`Bowel check ticked off: ${sm.bm} of ${sm.days} days`);
+  b.push(`Bowel movements: on ${sm.bm} of ${sm.days} days`+(sm.bmAvg!=null?`, ${sm.bmAvg} a day on average`:"")+(Object.keys(sm.bmQ||{}).length?" ("+BM_Q.filter(([k])=>sm.bmQ[k]).map(([k,w])=>sm.bmQ[k]+" "+w.toLowerCase()).join(", ")+")":""));
   if(sm.flare) b.push(`Flare-up mode (no arginine foods): ${sm.flare} of ${sm.days} days`);
   if(sm.missed) b.push(`Missed items: ${sm.missed}`);
   return b;
@@ -2575,7 +2591,7 @@ function sumLines(sm){
 function rowsTable(rows){
   return `<div class="tablewrap"><table class="rep"><thead><tr><th>Day</th><th>Checklist</th><th>Water</th><th>Felt</th><th>Bowel</th></tr></thead><tbody>
     ${rows.map(r=>`<tr><td><b>${esc(dLabel(r.d))}</b>${r.flare?`<br><small class="muted">flare-up</small>`:""}</td><td>${r.pct==null?"-":r.pct+"%"}</td><td>${r.oz==null?"-":esc(r.oz)+" oz"}</td>
-      <td>${r.feel.overall?esc(FEEL_WORD[r.feel.overall]):"-"}${r.feel.note?`<br><small class="muted">${esc(r.feel.note)}</small>`:""}</td><td>${r.bm?"✓":"-"}</td></tr>`).join("")}
+      <td>${r.feel.overall?esc(FEEL_WORD[r.feel.overall]):"-"}${r.feel.note?`<br><small class="muted">${esc(r.feel.note)}</small>`:""}</td><td>${r.bm?esc(r.bmText):"-"}</td></tr>`).join("")}
   </tbody></table></div>`;
 }
 function notesBlock(rows, title){
@@ -2601,7 +2617,7 @@ function renderLookback(){
 function lookbackText(){
   const rows = lookbackRows(), sm = summary(rows);
   return [`all systems you week look-back, ${dLabel(rows[0].d)} to ${dLabel(rows[6].d)} (app version ${APP_VERSION})`, "", ...sumLines(sm).map(l=>"- "+l), "", "By day:",
-    ...rows.map(r=>`- ${dLabel(r.d)}: checklist ${r.pct==null?"-":r.pct+"%"}, water ${r.oz==null?"-":r.oz+" oz"}, felt ${r.feel.overall?FEEL_WORD[r.feel.overall]:"-"}, bowel check ${r.bm?"yes":"no"}${r.flare?", flare-up mode":""}${r.feel.note?". "+r.feel.note:""}`),
+    ...rows.map(r=>`- ${dLabel(r.d)}: checklist ${r.pct==null?"-":r.pct+"%"}, water ${r.oz==null?"-":r.oz+" oz"}, felt ${r.feel.overall?FEEL_WORD[r.feel.overall]:"-"}, bowel movements ${r.bm?r.bmText:"none"}${r.flare?", flare-up mode":""}${r.feel.note?". "+r.feel.note:""}`),
     "", "Notes and missed items:", ...(notesText(rows).length?notesText(rows):["- none"])].join("\n");
 }
 
@@ -2696,7 +2712,7 @@ function sinceData(){
       if(hit) did++; }
     return {x, due, did, prn};
   }).filter(t=>t.did || (t.x.active && !t.x.pending));
-  const supps = tally(S.supplements, "supp:", ""), routine = tally(S.routine||[], "rt:", "rt:");
+  const supps = tally(S.supplements, "supp:", ""), routine = tally((S.routine||[]).filter(r=>r.id!=="bm"), "rt:", "rt:");
   const foods = {}, meals = {};
   const mealName = id=> ((S.myMeals||[]).find(m=>m.id===id)||{}).n || (typeof recipe==="function" && recipe(id) ? recipe(id).n : "");
   for(const r of used){ const lg = S.log[r.key], ate = lg.ate||[];
@@ -2720,7 +2736,7 @@ function renderSince(){
     <p class="muted" style="margin:0">${esc(dLabel(v.from))} to ${esc(dLabel(v.to))}: ${v.rows.length} days, app used on ${v.used}. "Days" counts the days it was due and the app was used.</p>
     <label class="inline noprint" style="font-weight:400">From <input type="date" data-sincefrom="1" value="${esc(ymd(v.from))}"></label>
     ${(S.visits||[]).length?"":`<small class="muted noprint">Add your visits under More, then Labs & visits, and this starts the day after the last one. Until then it shows the last 30 days.</small>`}
-    <ul style="margin:0;padding-left:20px;display:grid;gap:4px">${sumLines(v.sm).filter(l=>!/^(Checklist|Bowel)/.test(l)).map(l=>`<li>${esc(l)}</li>`).join("")}</ul></section>
+    <ul style="margin:0;padding-left:20px;display:grid;gap:4px">${sumLines(v.sm).filter(l=>!/^Checklist/.test(l)).map(l=>`<li>${esc(l)}</li>`).join("")}</ul></section>
   <section class="panel"><h2>Supplements and medicine</h2>${list(v.supps)}</section>
   <section class="panel"><h2>Routine</h2>${list(v.routine)}</section>
   <section class="panel"><h2>What I ate</h2>
@@ -2735,7 +2751,7 @@ function renderSince(){
 function sinceText(){
   const v = sinceData();
   return [`all systems you: since my last visit, ${dLabel(v.from)} to ${dLabel(v.to)} (${v.rows.length} days, app used on ${v.used})`, "",
-    ...sumLines(v.sm).filter(l=>!/^(Checklist|Bowel)/.test(l)).map(l=>"- "+l), "",
+    ...sumLines(v.sm).filter(l=>!/^Checklist/.test(l)).map(l=>"- "+l), "",
     "Supplements and medicine:", ...(v.supps.length?v.supps.map(t=>`- ${t.x.name}: ${sinceLine(t)}`):["- none"]), "",
     "Routine:", ...(v.routine.length?v.routine.map(t=>`- ${t.x.name}: ${sinceLine(t)}`):["- none"]), "",
     "What I ate:", ...(v.meals.length||v.foods.length ? [...v.meals, ...v.foods].map(([n,c])=>`- ${n}${c>1?" x "+c:""}`) : ["- no meals logged"]),
@@ -3257,6 +3273,7 @@ document.addEventListener("focusout", e=>{
 view.addEventListener("change",e=>{
   const t = e.target;
   if((t.dataset.eckgoal || t.dataset.eckgrain) && eckChange(t)) return;
+  if(t.dataset.bmtime!==undefined){ const lg = dayLog(t.dataset.day), x = (lg.bm||[])[+t.dataset.bmtime]; if(x && t.value){ x.t = t.value; lg.bm.sort((p,q)=>(p.t||"").localeCompare(q.t||"")); save(); render(); toast("Changed to "+niceTime(t.value)); } return; }
   if((TAB==="lite" || LITE.eat || t.dataset.litewhen || t.dataset.liteafter) && liteChange(t)) return;
   if(t.dataset.diag){ setDiag(t.dataset.diag, t.checked); render(); toast(t.checked?"Added. Its questions are in your doctor list.":"Removed"); return; }
   if(t.dataset.plandiag){ const k = "plan:"+t.dataset.plandiag; S.diagnoses = (S.diagnoses||[]).filter(x=>x!==k); if(t.checked) S.diagnoses.push(k); save(); render(); return; }
@@ -3344,6 +3361,8 @@ view.addEventListener("click",async e=>{
     const D = (S.dayOver=S.dayOver||{}), o = D[key] = D[key]||{}; o.ids = o.ids||{}; o.ids[k] = id; if(o.text){ delete o.text[k]; if(!Object.keys(o.text).length) delete o.text; }
     QM = null; save(); render(); toast("Today's "+SLOTS.find(x=>x[0]===k)[1].toLowerCase()+": "+((recipe(id)||{}).n||"changed")); return; }
   if(t.dataset.dayback||t.dataset.dayfwd||t.dataset.daytoday){ DAY_BACK = t.dataset.daytoday ? 0 : Math.max(0, Math.min(60, DAY_BACK + (t.dataset.dayback?1:-1))); EDIT_ITEM = null; render(); window.scrollTo(0,0); return; }
+  if(t.dataset.bm){ const lg = dayLog(t.dataset.day), n = new Date(); (lg.bm = lg.bm||[]).push({t:fromMins(n.getHours()*60+n.getMinutes()), q:t.dataset.bm}); save(); render(); toast("Logged: "+bmWord(t.dataset.bm).toLowerCase()); return; }
+  if(t.dataset.bmdel!==undefined){ const lg = dayLog(t.dataset.day); (lg.bm||[]).splice(+t.dataset.bmdel,1); save(); render(); return; }
   if(t.dataset.prn){ const lg = dayLog(t.dataset.day), n = new Date(); (lg.prn = lg.prn||[]).push({id:t.dataset.prn, t:fromMins(n.getHours()*60+n.getMinutes())}); save(); render(); toast("Logged"); return; }
   if(t.dataset.prnundo){ const lg = dayLog(t.dataset.day), k = (lg.prn||[]).map(x=>x.id).lastIndexOf(t.dataset.prnundo); if(k>=0) lg.prn.splice(k,1); save(); render(); return; }
   if(t.dataset.iedit){ EDIT_ITEM = t.dataset.day+"|"+t.dataset.iedit; render(); const f=document.getElementById("ie-time"); if(f) f.closest("li").scrollIntoView({block:"center"}); return; }
