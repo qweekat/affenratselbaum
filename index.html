@@ -171,8 +171,9 @@ table.rep th{color:var(--muted);font-weight:700}
 "use strict";
 const LS_KEY = "dh-me-v1";
 
-const APP_VERSION = "1.80.2";
+const APP_VERSION = "1.81.0";
 const CHANGES = [
+  {v:"1.81.0", date:"2026-12-13", items:["Bowel movements: how easy it was is now its own choice for each one (Easy, Some effort, Constipated, straining), separate from what it was like. Right after you tap a button, the choices open for that one. Tap what fits, or just leave it.","The day tick is now \"Constipated, no movement\" and shows only on a day with none logged.","Reports count each kind of ease along with the details."]},
   {v:"1.80.2", date:"2026-12-13", items:["Bowel movements: all the buttons look the same now. Well-formed was dark only to mark the goal, which looked like it was stuck on."]},
   {v:"1.80.1", date:"2026-12-13", items:["Bowel movements: a Constipated tick for the day, even on a day with none. Reports count those days."]},
   {v:"1.80.0", date:"2026-12-13", items:["Bowel movements bend to you now. Tap \"change buttons\" to rename, reorder, remove or add your own buttons, and to change the list of details.","Tap a logged one to add details: change its kind, tick things like urgent, strained, incomplete, pain, gas, undigested food or color off, and type a note. A tap on a button still logs one, nothing more.","Works on past days too: go back a day on Today, tap, then set the time. Reports show the details."]},
@@ -1699,24 +1700,31 @@ function feelHtml(key, lg){
 
 
 const BM_Q = [["hard","Hard"],["formed","Well-formed"],["soft","Soft"],["loose","Loose"],["watery","Watery"]];
-const BM_TAGS = ["Urgent","Strained","Incomplete","Pain or cramping","Gas or bloating","Undigested food","Color off"];
+const BM_EASE = [["easy","Easy"],["effort","Some effort"],["constipated","Constipated, straining"]];
+const bmEaseWord = e=> (BM_EASE.find(([k])=>k===e)||[,""])[1];
+const BM_TAGS = ["Urgent","Incomplete","Pain or cramping","Gas or bloating","Undigested food","Color off"];
 const bmOpts = ()=> Array.isArray(S.bmOpts)&&S.bmOpts.length ? S.bmOpts : BM_Q;
 const bmTagList = ()=> Array.isArray(S.bmTags) ? S.bmTags : BM_TAGS;
 const bmWord = (q,x)=> (x&&x.n) || (bmOpts().find(([k])=>k===q)||BM_Q.find(([k])=>k===q)||[,"Logged"])[1];
 const bmList = lg=> (lg&&lg.bm)||[];
 const bmCount = lg=> bmList(lg).length || (lg&&lg.done&&Object.keys(lg.done).some(k=>k.startsWith("rt:bm")) ? 1 : 0);
-const bmDesc = x=> bmWord(x.q,x).toLowerCase()+((x.tags||[]).length?" ("+x.tags.join(", ").toLowerCase()+")":"")+(x.note?" ["+x.note+"]":"");
+const bmDesc = x=> bmWord(x.q,x).toLowerCase()+(x.ease?", "+bmEaseWord(x.ease).toLowerCase():"")+((x.tags||[]).length?" ("+x.tags.join(", ").toLowerCase()+")":"")+(x.note?" ["+x.note+"]":"");
 const bmText = lg=>{ const l = bmList(lg), c = lg&&lg.bmConst ? ", constipated" : ""; if(!l.length) return (bmCount(lg) ? "1 (checked off)" : "none")+c; return l.length+": "+l.map(bmDesc).join(", ")+c; };
 let BM_OPEN = null, BM_EDIT = false;
 function bmHtml(key, lg){
   if(!(S.routine||[]).some(r=>r.id==="bm" && r.active)) return "";
   const l = bmList(lg), n = l.length, isToday = key===ymd(new Date()), opts = bmOpts(), tags = bmTagList();
   const chip = (x,i)=>{ const open = BM_OPEN===key+"|"+i, extra = (x.tags||[]).length+(x.note?1:0);
-    return `<span class="chip"><button class="linkbtn" data-bmopen="${i}" data-day="${key}" aria-expanded="${open}" title="Add details">${esc(bmWord(x.q,x))}${extra?` <small>+${extra}</small>`:""}</button> <input type="time" class="evtime" data-bmtime="${i}" data-day="${key}" value="${esc(x.t||"")}" aria-label="${esc(bmWord(x.q,x))} time, tap to change"> <button class="linkbtn" data-bmdel="${i}" data-day="${key}" aria-label="Remove this one">✕</button></span>`; };
+    const ez = x.ease ? `<small class="muted">${esc(bmEaseWord(x.ease).split(",")[0].toLowerCase())}</small> ` : "";
+    return `<span class="chip"><button class="linkbtn" data-bmopen="${i}" data-day="${key}" aria-expanded="${open}" title="Add details">${esc(bmWord(x.q,x))}${extra?` <small>+${extra}</small>`:""}</button> ${ez} <input type="time" class="evtime" data-bmtime="${i}" data-day="${key}" value="${esc(x.t||"")}" aria-label="${esc(bmWord(x.q,x))} time, tap to change"> <button class="linkbtn" data-bmdel="${i}" data-day="${key}" aria-label="Remove this one">✕</button></span>`; };
   const oi = BM_OPEN && BM_OPEN.startsWith(key+"|") ? +BM_OPEN.split("|")[1] : -1, ox = l[oi];
   const detail = ox ? `<div class="stack" style="gap:6px;margin-top:8px;border-top:1px solid var(--line,#ddd);padding-top:8px">
-      <small class="muted">Details for the ${esc(niceTime(ox.t||""))} one. All optional.</small>
+      <small class="muted">The ${esc(niceTime(ox.t||""))} one. All optional: tap what fits, or Done.</small>
+      <b style="font-size:.95em">How easy was it?</b>
+      <div class="chips" style="gap:6px">${BM_EASE.map(([e,w])=>`<button class="btn sm ${ox.ease===e?"":"ghost"}" data-bmease="${e}" data-i="${oi}" data-day="${key}" aria-pressed="${ox.ease===e}">${esc(w)}</button>`).join("")}</div>
+      <b style="font-size:.95em">What it was like</b>
       <div class="chips" style="gap:6px">${opts.map(([q,w])=>`<button class="btn sm ${ox.q===q?"":"ghost"}" data-bmq="${esc(q)}" data-i="${oi}" data-day="${key}">${esc(w)}</button>`).join("")}</div>
+      <b style="font-size:.95em">Anything else</b>
       <div class="chips" style="gap:6px">${tags.map(tg=>`<button class="btn sm ${(ox.tags||[]).includes(tg)?"":"ghost"}" data-bmtag="${esc(tg)}" data-i="${oi}" data-day="${key}" aria-pressed="${(ox.tags||[]).includes(tg)}">${esc(tg)}</button>`).join("")}</div>
       <input type="text" data-bmnote="${oi}" data-day="${key}" value="${esc(ox.note||"")}" placeholder="Note (color, after what food, anything)" maxlength="200" enterkeyhint="done">
       <div><button class="btn sm" data-bmopen="${oi}" data-day="${key}">Done</button></div></div>` : "";
@@ -1731,9 +1739,9 @@ function bmHtml(key, lg){
   return `<section class="panel" id="bm-sec"><div class="lrow"><div><b>Bowel movements</b><br><small class="muted">${n?n+(isToday?" today":" that day"):(isToday?"None yet today":"None logged that day")}. Goal: 1 to 2 well-formed a day.</small></div><button class="linkbtn" data-bmedit="1" aria-expanded="${BM_EDIT}">${BM_EDIT?"close":"change buttons"}</button></div>
     <div class="chips" style="gap:6px;margin-top:6px">${opts.map(([q,w])=>`<button class="btn ghost" data-bm="${esc(q)}" data-day="${key}">${esc(w)}</button>`).join("")}</div>
     ${n?`<div class="chips" style="gap:6px;margin-top:8px">${l.map(chip).join("")}</div>`:""}
-    <label class="inline" style="font-weight:400;margin-top:6px"><input type="checkbox" data-bmconst="${key}" ${lg&&lg.bmConst?"checked":""}> Constipated ${isToday?"today":"that day"}</label>
+    ${!n || (lg&&lg.bmConst) ? `<label class="inline" style="font-weight:400;margin-top:6px"><input type="checkbox" data-bmconst="${key}" ${lg&&lg.bmConst?"checked":""}> Constipated, no movement ${isToday?"yet today":"that day"}</label>` : ""}
     ${detail}${editor}
-    <small class="muted">Tap the one that fits each time you go. Tap a logged one to add details (urgent, strained, a note), or its time to change it.${isToday?"":" On a past day, set the time after you tap."} Tell your provider if you go a day or more without one.</small></section>`;
+    <small class="muted">Tap the one that fits each time you go. After you tap, say how easy it was if you like. Tap a logged one later to change it, or its time.${isToday?"":" On a past day, set the time after you tap."} Tell your provider if you go a day or more without one.</small></section>`;
 }
 
 function prnHtml(key, lg){
@@ -2592,7 +2600,7 @@ function summary(rows){
   const goal = Number(S.waterGoal)||80;
   return {days: rows.length, pct: avg(rows.map(r=>r.pct)), oz: avg(rows.map(r=>r.oz)), goalDays: rows.filter(r=>r.oz!=null&&r.oz>=goal).length, used: rows.filter(r=>r.pct!=null||r.oz!=null).length,
     overall: avg(rows.map(r=>r.feel.overall)), energy: avg(rows.map(r=>r.feel.energy)), mood: avg(rows.map(r=>r.feel.mood)), gut: avg(rows.map(r=>r.feel.gut)),
-    sleep: avg(rows.map(r=>r.feel.sleep)), symptoms: avg(rows.map(r=>r.feel.symptoms)), bm: rows.filter(r=>r.bm).length, bmAvg: avg(rows.filter(r=>S.log[r.key]).map(r=>r.bm)), bmQ: rows.reduce((o,r)=>{ for(const x of bmList(S.log[r.key])){ const w = bmWord(x.q,x).toLowerCase(); o[w]=(o[w]||0)+1; } return o; },{}), bmConst: rows.filter(r=>(S.log[r.key]||{}).bmConst).length, bmTg: rows.reduce((o,r)=>{ for(const x of bmList(S.log[r.key])) for(const g of x.tags||[]) o[g]=(o[g]||0)+1; return o; },{}), flare: rows.filter(r=>r.flare).length,
+    sleep: avg(rows.map(r=>r.feel.sleep)), symptoms: avg(rows.map(r=>r.feel.symptoms)), bm: rows.filter(r=>r.bm).length, bmAvg: avg(rows.filter(r=>S.log[r.key]).map(r=>r.bm)), bmQ: rows.reduce((o,r)=>{ for(const x of bmList(S.log[r.key])){ const w = bmWord(x.q,x).toLowerCase(); o[w]=(o[w]||0)+1; } return o; },{}), bmConst: rows.filter(r=>(S.log[r.key]||{}).bmConst).length, bmTg: rows.reduce((o,r)=>{ for(const x of bmList(S.log[r.key])) for(const g of [...(x.ease?[bmEaseWord(x.ease)]:[]), ...(x.tags||[])]) o[g]=(o[g]||0)+1; return o; },{}), flare: rows.filter(r=>r.flare).length,
     missed: rows.reduce((s,r)=>s+r.missed.length,0)};
 }
 const dLabel = d=> DAYS[d.getDay()]+" "+(d.getMonth()+1)+"/"+d.getDate();
@@ -3392,7 +3400,8 @@ view.addEventListener("click",async e=>{
     const D = (S.dayOver=S.dayOver||{}), o = D[key] = D[key]||{}; o.ids = o.ids||{}; o.ids[k] = id; if(o.text){ delete o.text[k]; if(!Object.keys(o.text).length) delete o.text; }
     QM = null; save(); render(); toast("Today's "+SLOTS.find(x=>x[0]===k)[1].toLowerCase()+": "+((recipe(id)||{}).n||"changed")); return; }
   if(t.dataset.dayback||t.dataset.dayfwd||t.dataset.daytoday){ DAY_BACK = t.dataset.daytoday ? 0 : Math.max(0, Math.min(60, DAY_BACK + (t.dataset.dayback?1:-1))); EDIT_ITEM = null; render(); window.scrollTo(0,0); return; }
-  if(t.dataset.bm){ const lg = dayLog(t.dataset.day), n = new Date(); (lg.bm = lg.bm||[]).push({t:fromMins(n.getHours()*60+n.getMinutes()), q:t.dataset.bm, n:bmWord(t.dataset.bm)}); lg.bm.sort((p,q)=>(p.t||"").localeCompare(q.t||"")); save(); render(); toast("Logged: "+bmWord(t.dataset.bm).toLowerCase()+". Tap it to add details."); return; }
+  if(t.dataset.bm){ const lg = dayLog(t.dataset.day), n = new Date(), x = {t:fromMins(n.getHours()*60+n.getMinutes()), q:t.dataset.bm, n:bmWord(t.dataset.bm)}; (lg.bm = lg.bm||[]).push(x); lg.bm.sort((p,q)=>(p.t||"").localeCompare(q.t||"")); BM_OPEN = t.dataset.day+"|"+lg.bm.indexOf(x); save(); render(); toast("Logged: "+bmWord(t.dataset.bm).toLowerCase()); return; }
+  if(t.dataset.bmease){ const x = (dayLog(t.dataset.day).bm||[])[+t.dataset.i]; if(x){ if(x.ease===t.dataset.bmease) delete x.ease; else x.ease = t.dataset.bmease; save(); render(); } return; }
   if(t.dataset.bmdel!==undefined){ const lg = dayLog(t.dataset.day); (lg.bm||[]).splice(+t.dataset.bmdel,1); BM_OPEN = null; save(); render(); return; }
   if(t.dataset.bmopen!==undefined){ const k = t.dataset.day+"|"+t.dataset.bmopen; BM_OPEN = BM_OPEN===k ? null : k; render(); return; }
   if(t.dataset.bmq){ const x = (dayLog(t.dataset.day).bm||[])[+t.dataset.i]; if(x){ x.q = t.dataset.bmq; x.n = bmWord(t.dataset.bmq); save(); render(); } return; }
