@@ -171,8 +171,9 @@ table.rep th{color:var(--muted);font-weight:700}
 "use strict";
 const LS_KEY = "dh-me-v1";
 
-const APP_VERSION = "1.81.1";
+const APP_VERSION = "1.81.2";
 const CHANGES = [
+  {v:"1.81.2", date:"2026-12-13", items:["Update files from Claude can add lab results to Labs & visits. Ones you already have (same test, same day) are skipped."]},
   {v:"1.81.1", date:"2026-12-13", items:["Bowel movements: on a day with none logged there are two separate ticks, \"No movement today\" and \"Felt constipated\". One doesn't mean the other. Logging a movement clears No movement."]},
   {v:"1.81.0", date:"2026-12-13", items:["Bowel movements: how easy it was is now its own choice for each one (Easy, Some effort, Constipated, straining), separate from what it was like. Right after you tap a button, the choices open for that one. Tap what fits, or just leave it.","The day tick is now \"Constipated, no movement\" and shows only on a day with none logged.","Reports count each kind of ease along with the details."]},
   {v:"1.80.2", date:"2026-12-13", items:["Bowel movements: all the buttons look the same now. Well-formed was dark only to mark the goal, which looked like it was stuck on."]},
@@ -2532,6 +2533,7 @@ function applyUpdate(u){
   for(const x of (u.addSupplements||[])) if(x.id && !S.supplements.some(y=>y.id===x.id)){ S.supplements.push(Object.assign({dose:"", times:"", how:"", binder:false, active:false, pending:false, notes:"", where:"home"}, x)); n++; }
   for(const v of (u.addVisits||[])) if(v.id && !(S.visits||[]).some(y=>y.id===v.id)){ (S.visits=S.visits||[]).push(v); n++; }
   for(const x of (u.addTodo||[])) if(x.id && !(S.todo||[]).some(y=>y.id===x.id)){ (S.todo=S.todo||[]).push(x); n++; }
+  for(const x of (u.addLabs||[])) if(x.id && x.name && x.date && !(S.labs||[]).some(y=>y.id===x.id || (y.name.toLowerCase()===x.name.toLowerCase() && y.date===x.date))){ (S.labs=S.labs||[]).push(x); n++; }
   for(const x of (u.addRules||[])) if(x.word && !((S.rules.extra||[]).some(y=>y.word===x.word))){ (S.rules.extra=S.rules.extra||[]).push(x); n++; }
   const hq = new Set((S.doctor||[]).map(q=>q.id));
   for(const q of (u.addDoctor||[])) if(!hq.has(q.id)){ (S.doctor=S.doctor||[]).push(Object.assign({answer:"", added:ymd(new Date())}, q)); n++; }
