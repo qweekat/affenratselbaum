@@ -171,8 +171,9 @@ table.rep th{color:var(--muted);font-weight:700}
 "use strict";
 const LS_KEY = "dh-me-v1";
 
-const APP_VERSION = "1.81.0";
+const APP_VERSION = "1.81.1";
 const CHANGES = [
+  {v:"1.81.1", date:"2026-12-13", items:["Bowel movements: on a day with none logged there are two separate ticks, \"No movement today\" and \"Felt constipated\". One doesn't mean the other. Logging a movement clears No movement."]},
   {v:"1.81.0", date:"2026-12-13", items:["Bowel movements: how easy it was is now its own choice for each one (Easy, Some effort, Constipated, straining), separate from what it was like. Right after you tap a button, the choices open for that one. Tap what fits, or just leave it.","The day tick is now \"Constipated, no movement\" and shows only on a day with none logged.","Reports count each kind of ease along with the details."]},
   {v:"1.80.2", date:"2026-12-13", items:["Bowel movements: all the buttons look the same now. Well-formed was dark only to mark the goal, which looked like it was stuck on."]},
   {v:"1.80.1", date:"2026-12-13", items:["Bowel movements: a Constipated tick for the day, even on a day with none. Reports count those days."]},
@@ -1709,7 +1710,7 @@ const bmWord = (q,x)=> (x&&x.n) || (bmOpts().find(([k])=>k===q)||BM_Q.find(([k])
 const bmList = lg=> (lg&&lg.bm)||[];
 const bmCount = lg=> bmList(lg).length || (lg&&lg.done&&Object.keys(lg.done).some(k=>k.startsWith("rt:bm")) ? 1 : 0);
 const bmDesc = x=> bmWord(x.q,x).toLowerCase()+(x.ease?", "+bmEaseWord(x.ease).toLowerCase():"")+((x.tags||[]).length?" ("+x.tags.join(", ").toLowerCase()+")":"")+(x.note?" ["+x.note+"]":"");
-const bmText = lg=>{ const l = bmList(lg), c = lg&&lg.bmConst ? ", constipated" : ""; if(!l.length) return (bmCount(lg) ? "1 (checked off)" : "none")+c; return l.length+": "+l.map(bmDesc).join(", ")+c; };
+const bmText = lg=>{ const l = bmList(lg), c = lg&&lg.bmConst ? ", felt constipated" : ""; if(!l.length) return (bmCount(lg) ? "1 (checked off)" : lg&&lg.bmNone ? "none" : "none logged")+c; return l.length+": "+l.map(bmDesc).join(", ")+c; };
 let BM_OPEN = null, BM_EDIT = false;
 function bmHtml(key, lg){
   if(!(S.routine||[]).some(r=>r.id==="bm" && r.active)) return "";
@@ -1739,7 +1740,9 @@ function bmHtml(key, lg){
   return `<section class="panel" id="bm-sec"><div class="lrow"><div><b>Bowel movements</b><br><small class="muted">${n?n+(isToday?" today":" that day"):(isToday?"None yet today":"None logged that day")}. Goal: 1 to 2 well-formed a day.</small></div><button class="linkbtn" data-bmedit="1" aria-expanded="${BM_EDIT}">${BM_EDIT?"close":"change buttons"}</button></div>
     <div class="chips" style="gap:6px;margin-top:6px">${opts.map(([q,w])=>`<button class="btn ghost" data-bm="${esc(q)}" data-day="${key}">${esc(w)}</button>`).join("")}</div>
     ${n?`<div class="chips" style="gap:6px;margin-top:8px">${l.map(chip).join("")}</div>`:""}
-    ${!n || (lg&&lg.bmConst) ? `<label class="inline" style="font-weight:400;margin-top:6px"><input type="checkbox" data-bmconst="${key}" ${lg&&lg.bmConst?"checked":""}> Constipated, no movement ${isToday?"yet today":"that day"}</label>` : ""}
+    ${!n || (lg&&(lg.bmConst||lg.bmNone)) ? `<div class="chips" style="gap:14px;margin-top:6px">
+      <label class="inline" style="font-weight:400"><input type="checkbox" data-bmnone="${key}" ${lg&&lg.bmNone?"checked":""}> No movement ${isToday?"today":"that day"}</label>
+      <label class="inline" style="font-weight:400"><input type="checkbox" data-bmconst="${key}" ${lg&&lg.bmConst?"checked":""}> Felt constipated</label></div>` : ""}
     ${detail}${editor}
     <small class="muted">Tap the one that fits each time you go. After you tap, say how easy it was if you like. Tap a logged one later to change it, or its time.${isToday?"":" On a past day, set the time after you tap."} Tell your provider if you go a day or more without one.</small></section>`;
 }
@@ -2618,7 +2621,7 @@ function sumLines(sm){
   if(sm.used<sm.days) b.push(`Days with no app use: ${sm.days-sm.used}`);
   if(sm.overall!=null) b.push(`How I felt (1 to 5): overall ${sm.overall}`+[["energy","energy"],["mood","mood"],["gut","digestion"],["sleep","sleep"],["symptoms","symptoms (5 = none)"]].filter(([k])=>sm[k]!=null).map(([k,n])=>`, ${n} ${sm[k]}`).join(""));
   else b.push("How I felt: no check-ins yet");
-  b.push(`Bowel movements: on ${sm.bm} of ${sm.days} days`+(sm.bmAvg!=null?`, ${sm.bmAvg} a day on average`:"")+(Object.keys(sm.bmQ||{}).length?" ("+Object.entries(sm.bmQ).sort((a,b)=>b[1]-a[1]).map(([w,c])=>c+" "+w).join(", ")+")":"")+(Object.keys(sm.bmTg||{}).length?". Details: "+Object.entries(sm.bmTg).sort((a,b)=>b[1]-a[1]).map(([g,c])=>g.toLowerCase()+" "+c).join(", "):"")+(sm.bmConst?`. Constipated on ${sm.bmConst} day${sm.bmConst>1?"s":""}`:""));
+  b.push(`Bowel movements: on ${sm.bm} of ${sm.days} days`+(sm.bmAvg!=null?`, ${sm.bmAvg} a day on average`:"")+(Object.keys(sm.bmQ||{}).length?" ("+Object.entries(sm.bmQ).sort((a,b)=>b[1]-a[1]).map(([w,c])=>c+" "+w).join(", ")+")":"")+(Object.keys(sm.bmTg||{}).length?". Details: "+Object.entries(sm.bmTg).sort((a,b)=>b[1]-a[1]).map(([g,c])=>g.toLowerCase()+" "+c).join(", "):"")+(sm.bmConst?`. Felt constipated on ${sm.bmConst} day${sm.bmConst>1?"s":""}`:""));
   if(sm.flare) b.push(`Flare-up mode (no arginine foods): ${sm.flare} of ${sm.days} days`);
   if(sm.missed) b.push(`Missed items: ${sm.missed}`);
   return b;
@@ -3308,6 +3311,7 @@ document.addEventListener("focusout", e=>{
 view.addEventListener("change",e=>{
   const t = e.target;
   if((t.dataset.eckgoal || t.dataset.eckgrain) && eckChange(t)) return;
+  if(t.dataset.bmnone){ const lg = dayLog(t.dataset.bmnone); if(t.checked) lg.bmNone = true; else delete lg.bmNone; save(); render(); return; }
   if(t.dataset.bmconst){ const lg = dayLog(t.dataset.bmconst); if(t.checked) lg.bmConst = true; else delete lg.bmConst; save(); render(); return; }
   if(t.dataset.bmnote!==undefined){ const x = (dayLog(t.dataset.day).bm||[])[+t.dataset.bmnote]; if(x){ const v = t.value.trim(); if(v) x.note = v; else delete x.note; save(); } return; }
   if(t.dataset.bmoptname!==undefined){ const v = t.value.trim(); if(!v) return; S.bmOpts = bmOpts().map((o,i)=>i===+t.dataset.bmoptname ? [o[0], v] : o); save(); return; }
@@ -3400,7 +3404,7 @@ view.addEventListener("click",async e=>{
     const D = (S.dayOver=S.dayOver||{}), o = D[key] = D[key]||{}; o.ids = o.ids||{}; o.ids[k] = id; if(o.text){ delete o.text[k]; if(!Object.keys(o.text).length) delete o.text; }
     QM = null; save(); render(); toast("Today's "+SLOTS.find(x=>x[0]===k)[1].toLowerCase()+": "+((recipe(id)||{}).n||"changed")); return; }
   if(t.dataset.dayback||t.dataset.dayfwd||t.dataset.daytoday){ DAY_BACK = t.dataset.daytoday ? 0 : Math.max(0, Math.min(60, DAY_BACK + (t.dataset.dayback?1:-1))); EDIT_ITEM = null; render(); window.scrollTo(0,0); return; }
-  if(t.dataset.bm){ const lg = dayLog(t.dataset.day), n = new Date(), x = {t:fromMins(n.getHours()*60+n.getMinutes()), q:t.dataset.bm, n:bmWord(t.dataset.bm)}; (lg.bm = lg.bm||[]).push(x); lg.bm.sort((p,q)=>(p.t||"").localeCompare(q.t||"")); BM_OPEN = t.dataset.day+"|"+lg.bm.indexOf(x); save(); render(); toast("Logged: "+bmWord(t.dataset.bm).toLowerCase()); return; }
+  if(t.dataset.bm){ const lg = dayLog(t.dataset.day), n = new Date(), x = {t:fromMins(n.getHours()*60+n.getMinutes()), q:t.dataset.bm, n:bmWord(t.dataset.bm)}; (lg.bm = lg.bm||[]).push(x); delete lg.bmNone; lg.bm.sort((p,q)=>(p.t||"").localeCompare(q.t||"")); BM_OPEN = t.dataset.day+"|"+lg.bm.indexOf(x); save(); render(); toast("Logged: "+bmWord(t.dataset.bm).toLowerCase()); return; }
   if(t.dataset.bmease){ const x = (dayLog(t.dataset.day).bm||[])[+t.dataset.i]; if(x){ if(x.ease===t.dataset.bmease) delete x.ease; else x.ease = t.dataset.bmease; save(); render(); } return; }
   if(t.dataset.bmdel!==undefined){ const lg = dayLog(t.dataset.day); (lg.bm||[]).splice(+t.dataset.bmdel,1); BM_OPEN = null; save(); render(); return; }
   if(t.dataset.bmopen!==undefined){ const k = t.dataset.day+"|"+t.dataset.bmopen; BM_OPEN = BM_OPEN===k ? null : k; render(); return; }
