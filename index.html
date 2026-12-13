@@ -171,8 +171,9 @@ table.rep th{color:var(--muted);font-weight:700}
 "use strict";
 const LS_KEY = "dh-me-v1";
 
-const APP_VERSION = "1.81.2";
+const APP_VERSION = "1.81.3";
 const CHANGES = [
+  {v:"1.81.3", date:"2026-12-13", items:["Bowel movements: the goal is 2 to 3 a day. You can change it under \"change buttons\"."]},
   {v:"1.81.2", date:"2026-12-13", items:["Update files from Claude can add lab results to Labs & visits. Ones you already have (same test, same day) are skipped."]},
   {v:"1.81.1", date:"2026-12-13", items:["Bowel movements: on a day with none logged there are two separate ticks, \"No movement today\" and \"Felt constipated\". One doesn't mean the other. Logging a movement clears No movement."]},
   {v:"1.81.0", date:"2026-12-13", items:["Bowel movements: how easy it was is now its own choice for each one (Easy, Some effort, Constipated, straining), separate from what it was like. Right after you tap a button, the choices open for that one. Tap what fits, or just leave it.","The day tick is now \"Constipated, no movement\" and shows only on a day with none logged.","Reports count each kind of ease along with the details."]},
@@ -1731,6 +1732,7 @@ function bmHtml(key, lg){
       <input type="text" data-bmnote="${oi}" data-day="${key}" value="${esc(ox.note||"")}" placeholder="Note (color, after what food, anything)" maxlength="200" enterkeyhint="done">
       <div><button class="btn sm" data-bmopen="${oi}" data-day="${key}">Done</button></div></div>` : "";
   const editor = BM_EDIT ? `<div class="stack" style="gap:6px;margin-top:8px;border-top:1px solid var(--line,#ddd);padding-top:8px">
+      <label style="font-weight:600">Your goal per day <input type="text" data-bmgoal="1" value="${esc(S.bmGoal||"")}" placeholder="2 to 3" maxlength="30"></label>
       <b>Your buttons</b><small class="muted">Rename, remove or add. Past days keep the name they had.</small>
       ${opts.map(([q,w],i)=>`<div style="display:flex;gap:6px;align-items:center"><input type="text" data-bmoptname="${i}" value="${esc(w)}" maxlength="30" style="flex:1" aria-label="Button name"><button class="linkbtn" data-bmoptup="${i}" aria-label="Move up" ${i?"":"disabled"}>↑</button><button class="linkbtn" data-bmoptdel="${i}" aria-label="Remove ${esc(w)}">✕</button></div>`).join("")}
       <div style="display:flex;gap:6px"><input type="text" id="bm-newopt" placeholder="New button, e.g. Pellets" maxlength="30" style="flex:1"><button class="btn sm" data-bmoptadd="1">Add</button></div>
@@ -1738,7 +1740,7 @@ function bmHtml(key, lg){
       ${tags.map((tg,i)=>`<div style="display:flex;gap:6px;align-items:center"><input type="text" data-bmtagname="${i}" value="${esc(tg)}" maxlength="30" style="flex:1" aria-label="Detail name"><button class="linkbtn" data-bmtagdel="${i}" aria-label="Remove ${esc(tg)}">✕</button></div>`).join("")}
       <div style="display:flex;gap:6px"><input type="text" id="bm-newtag" placeholder="New detail, e.g. Dark" maxlength="30" style="flex:1"><button class="btn sm" data-bmtagadd="1">Add</button></div>
       <div class="chips" style="gap:8px"><button class="btn sm" data-bmedit="1">Done</button><button class="linkbtn" data-bmreset="1">Back to the starting set</button></div></div>` : "";
-  return `<section class="panel" id="bm-sec"><div class="lrow"><div><b>Bowel movements</b><br><small class="muted">${n?n+(isToday?" today":" that day"):(isToday?"None yet today":"None logged that day")}. Goal: 1 to 2 well-formed a day.</small></div><button class="linkbtn" data-bmedit="1" aria-expanded="${BM_EDIT}">${BM_EDIT?"close":"change buttons"}</button></div>
+  return `<section class="panel" id="bm-sec"><div class="lrow"><div><b>Bowel movements</b><br><small class="muted">${n?n+(isToday?" today":" that day"):(isToday?"None yet today":"None logged that day")}. ${S.bmGoal ? "Your goal: "+esc(S.bmGoal)+" a day." : "Goal: 2 to 3 a day."}</small></div><button class="linkbtn" data-bmedit="1" aria-expanded="${BM_EDIT}">${BM_EDIT?"close":"change buttons"}</button></div>
     <div class="chips" style="gap:6px;margin-top:6px">${opts.map(([q,w])=>`<button class="btn ghost" data-bm="${esc(q)}" data-day="${key}">${esc(w)}</button>`).join("")}</div>
     ${n?`<div class="chips" style="gap:6px;margin-top:8px">${l.map(chip).join("")}</div>`:""}
     ${!n || (lg&&(lg.bmConst||lg.bmNone)) ? `<div class="chips" style="gap:14px;margin-top:6px">
@@ -3315,6 +3317,7 @@ view.addEventListener("change",e=>{
   if((t.dataset.eckgoal || t.dataset.eckgrain) && eckChange(t)) return;
   if(t.dataset.bmnone){ const lg = dayLog(t.dataset.bmnone); if(t.checked) lg.bmNone = true; else delete lg.bmNone; save(); render(); return; }
   if(t.dataset.bmconst){ const lg = dayLog(t.dataset.bmconst); if(t.checked) lg.bmConst = true; else delete lg.bmConst; save(); render(); return; }
+  if(t.dataset.bmgoal){ const v = t.value.trim(); if(v) S.bmGoal = v; else delete S.bmGoal; save(); return; }
   if(t.dataset.bmnote!==undefined){ const x = (dayLog(t.dataset.day).bm||[])[+t.dataset.bmnote]; if(x){ const v = t.value.trim(); if(v) x.note = v; else delete x.note; save(); } return; }
   if(t.dataset.bmoptname!==undefined){ const v = t.value.trim(); if(!v) return; S.bmOpts = bmOpts().map((o,i)=>i===+t.dataset.bmoptname ? [o[0], v] : o); save(); return; }
   if(t.dataset.bmtagname!==undefined){ const v = t.value.trim(), i = +t.dataset.bmtagname; if(!v) return; S.bmTags = bmTagList().map((g,j)=>j===i ? v : g); save(); return; }
