@@ -171,8 +171,9 @@ table.rep th{color:var(--muted);font-weight:700}
 "use strict";
 const LS_KEY = "dh-me-v1";
 
-const APP_VERSION = "1.80.1";
+const APP_VERSION = "1.80.2";
 const CHANGES = [
+  {v:"1.80.2", date:"2026-12-13", items:["Bowel movements: all the buttons look the same now. Well-formed was dark only to mark the goal, which looked like it was stuck on."]},
   {v:"1.80.1", date:"2026-12-13", items:["Bowel movements: a Constipated tick for the day, even on a day with none. Reports count those days."]},
   {v:"1.80.0", date:"2026-12-13", items:["Bowel movements bend to you now. Tap \"change buttons\" to rename, reorder, remove or add your own buttons, and to change the list of details.","Tap a logged one to add details: change its kind, tick things like urgent, strained, incomplete, pain, gas, undigested food or color off, and type a note. A tap on a button still logs one, nothing more.","Works on past days too: go back a day on Today, tap, then set the time. Reports show the details."]},
   {v:"1.79.0", date:"2026-12-12", items:["Bowel movements are their own section on Lite and Today, no longer a checklist tick. Tap the button that fits each time you go (Hard, Well-formed, Soft, Loose, Watery) and it logs one with the time. Tap a time to change it, or the ✕ to remove one.","Reports and Since my last visit show how many a day and what kind. Older days that only had the tick count as one."]},
@@ -1728,7 +1729,7 @@ function bmHtml(key, lg){
       <div style="display:flex;gap:6px"><input type="text" id="bm-newtag" placeholder="New detail, e.g. Dark" maxlength="30" style="flex:1"><button class="btn sm" data-bmtagadd="1">Add</button></div>
       <div class="chips" style="gap:8px"><button class="btn sm" data-bmedit="1">Done</button><button class="linkbtn" data-bmreset="1">Back to the starting set</button></div></div>` : "";
   return `<section class="panel" id="bm-sec"><div class="lrow"><div><b>Bowel movements</b><br><small class="muted">${n?n+(isToday?" today":" that day"):(isToday?"None yet today":"None logged that day")}. Goal: 1 to 2 well-formed a day.</small></div><button class="linkbtn" data-bmedit="1" aria-expanded="${BM_EDIT}">${BM_EDIT?"close":"change buttons"}</button></div>
-    <div class="chips" style="gap:6px;margin-top:6px">${opts.map(([q,w])=>`<button class="btn ${q==="formed"?"":"ghost"}" data-bm="${esc(q)}" data-day="${key}">${esc(w)}</button>`).join("")}</div>
+    <div class="chips" style="gap:6px;margin-top:6px">${opts.map(([q,w])=>`<button class="btn ghost" data-bm="${esc(q)}" data-day="${key}">${esc(w)}</button>`).join("")}</div>
     ${n?`<div class="chips" style="gap:6px;margin-top:8px">${l.map(chip).join("")}</div>`:""}
     <label class="inline" style="font-weight:400;margin-top:6px"><input type="checkbox" data-bmconst="${key}" ${lg&&lg.bmConst?"checked":""}> Constipated ${isToday?"today":"that day"}</label>
     ${detail}${editor}
