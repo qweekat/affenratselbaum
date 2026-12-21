@@ -171,8 +171,9 @@ table.rep th{color:var(--muted);font-weight:700}
 "use strict";
 const LS_KEY = "dh-me-v1";
 
-const APP_VERSION = "1.84.1";
+const APP_VERSION = "1.84.2";
 const CHANGES = [
+  {v:"1.84.2", date:"2026-12-21", items:["The tick is now \"Avoid with fiber\": ticked means High fiber now moves it, unticked means it stays put. Sublingual ones start unticked."]},
   {v:"1.84.1", date:"2026-12-21", items:["High fiber now: tick \"Don't move it\" on any supplement that doesn't need to wait, like a sublingual one. It's under Set when you do each one on Lite, and on Supplements & routine. Anything with sublingual or under the tongue in its name or how-to is ticked to start."]},
   {v:"1.84.0", date:"2026-12-21", items:["Lite: a High fiber now button, for when you eat something high in fiber like the muffins. Supplements and medicines you haven't taken yet that would fall within 2 hours wait until 2 hours after (change it in My rules), with a note saying so. Psyllium and other fiber items don't move.","It shows as a High fiber chip with its time. Tap the time to change it, or × to undo. Tap it again later if you eat more fiber."]},
   {v:"1.83.0", date:"2026-12-16", items:["Bowel movements: new buttons Compacted and Dumping. If you changed your buttons before, they are added at the end, and you can move or remove them under change buttons.","Size (Small, Medium, Large) is its own choice for each one, next to how easy it was.","The old \"Bowel movement today?\" tick is gone from Lite, Quick and nudges. The Bowel movements section replaces it."]},
@@ -2175,7 +2176,7 @@ function liteSetWhenHtml(){
       ${[...S.supplements.filter(s=>s.active&&!s.asNeeded), ...(S.routine||[]).filter(r=>r.active && r.id!=="bm")].map(s=>`<details data-sw="${esc(s.id)}" ${LITE_ROW_OPEN.has(s.id)?"open":""} style="border-top:1px solid var(--line,#ddd);padding-top:8px"><summary><b>${esc(s.name)}</b> <small class="muted" data-swsum="${esc(s.id)}">${esc(liteWhenSummary(s))}</small></summary><div class="stack" style="gap:4px;margin-top:6px">
         <div class="chips" style="gap:4px 12px">${LITE_ANCHORS.map(([a,n])=>`<label class="inline" style="font-weight:400"><input type="checkbox" data-litewhen="${esc(s.id)}:${a}" ${(s.whens||[]).includes(a)?"checked":""}> ${n}</label>`).join("")}</div>
         <label class="inline" style="font-weight:400">Take it <select data-liteafter="${esc(s.id)}">${LITE_AFTER.map(([v,n])=>`<option value="${v}" ${(Number(s.afterH)||0)===v?"selected":""}>${n}</option>`).join("")}</select></label>
-        ${S.supplements.includes(s) && !isFiberish(s) ? `<label class="inline" style="font-weight:400"><input type="checkbox" data-litefiberok="${esc(s.id)}" ${fiberOk(s)?"checked":""}> Don't move it for High fiber now <small class="muted">(like sublingual)</small></label>` : ""}</div></details>`).join("")}
+        ${S.supplements.includes(s) && !isFiberish(s) ? `<label class="inline" style="font-weight:400"><input type="checkbox" data-litefiberok="${esc(s.id)}" ${fiberOk(s)?"":"checked"}> Avoid with fiber <small class="muted">(untick for sublingual ones)</small></label>` : ""}</div></details>`).join("")}
       <div class="stack" style="gap:6px;border-top:1px solid var(--line,#ddd);padding-top:8px"><b>Add a supplement, powder or routine step</b>
         <small class="muted">For something you take every day, like a fiber powder with lunch. Add it here, then tick when you take it.</small>
         <label>Name<input type="text" id="lite-sname" placeholder="e.g. Fiber powder"></label>
@@ -2530,7 +2531,7 @@ function liteChange(t){
   if(t.dataset.liteq){ const v = Number(t.value); if(v>0) LITE.pick[t.dataset.liteq] = v; LITE.other = (document.getElementById("lite-other")||{}).value||""; render(); return true; }
   if(t.dataset.litewhen){ const [sid,a] = t.dataset.litewhen.split(":"), s = S.supplements.find(x=>x.id===sid) || (S.routine||[]).find(x=>x.id===sid); if(!s) return true;
     s.whens = (s.whens||[]).filter(x=>x!==a); if(t.checked) s.whens.push(a); s.whens.sort((x,y)=>LITE_ANCHORS.findIndex(v=>v[0]===x)-LITE_ANCHORS.findIndex(v=>v[0]===y)); save(); liteSumRefresh(sid); return true; }
-  if(t.dataset.litefiberok){ const s = S.supplements.find(x=>x.id===t.dataset.litefiberok); if(s){ s.fiberOk = t.checked; save(); render(); toast(t.checked ? s.name+" stays put after high fiber" : s.name+" waits after high fiber"); } return true; }
+  if(t.dataset.litefiberok){ const s = S.supplements.find(x=>x.id===t.dataset.litefiberok); if(s){ s.fiberOk = !t.checked; save(); render(); toast(t.checked ? s.name+" waits after high fiber" : s.name+" stays put after high fiber"); } return true; }
   if(t.dataset.liteafter){ const s = S.supplements.find(x=>x.id===t.dataset.liteafter) || (S.routine||[]).find(x=>x.id===t.dataset.liteafter); if(s){ s.afterH = Number(t.value)||0; save(); liteSumRefresh(s.id); } return true; }
   return false;
 }
@@ -2968,7 +2969,7 @@ function renderSupps(){
       </div><div class="row"><span class="muted">Show on:</span>
         <label class="inline"><input type="checkbox" data-s="${i}" data-f="inLite" ${showIn(s,"Lite")?"checked":""}> Lite</label>
         ${typeof renderQuick==="function"?`<label class="inline"><input type="checkbox" data-s="${i}" data-f="inQuick" ${showIn(s,"Quick")?"checked":""}> Quick</label>`:""}
-        ${isFiberish(s)?"":`<label class="inline"><input type="checkbox" data-s="${i}" data-f="fiberOk" ${fiberOk(s)?"checked":""}> Don't move for High fiber now</label>`}
+        ${isFiberish(s)?"":`<label class="inline"><input type="checkbox" data-litefiberok="${esc(s.id)}" ${fiberOk(s)?"":"checked"}> Avoid with fiber</label>`}
         <button class="btn ghost" data-del="${i}">Remove</button>
       </div></div></details>`;
   });
