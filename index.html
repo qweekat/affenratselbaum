@@ -171,8 +171,9 @@ table.rep th{color:var(--muted);font-weight:700}
 "use strict";
 const LS_KEY = "dh-me-v1";
 
-const APP_VERSION = "1.83.0";
+const APP_VERSION = "1.84.0";
 const CHANGES = [
+  {v:"1.84.0", date:"2026-12-21", items:["Lite: a High fiber now button, for when you eat something high in fiber like the muffins. Supplements and medicines you haven't taken yet that would fall within 2 hours wait until 2 hours after (change it in My rules), with a note saying so. Psyllium and other fiber items don't move.","It shows as a High fiber chip with its time. Tap the time to change it, or × to undo. Tap it again later if you eat more fiber."]},
   {v:"1.83.0", date:"2026-12-16", items:["Bowel movements: new buttons Compacted and Dumping. If you changed your buttons before, they are added at the end, and you can move or remove them under change buttons.","Size (Small, Medium, Large) is its own choice for each one, next to how easy it was.","The old \"Bowel movement today?\" tick is gone from Lite, Quick and nudges. The Bowel movements section replaces it."]},
   {v:"1.82.1", date:"2026-12-16", items:["Eating now: picking one of your meals adds its foods to what you already picked instead of wiping them. Picking a different meal swaps out only that meal's foods."]},
   {v:"1.82.0", date:"2026-12-14", items:["Lite: a dose set for a meal you skip moves to your next meal (breakfast to lunch, lunch to dinner), with a note saying so. It never moves onto a meal that already has its own dose, so nothing doubles up.","If the day's eating is over and it still isn't taken, it shows under Take now in red. One that goes with food says to eat something, then take it.","Once a meal's usual time has passed and it isn't logged, the dose waits under Coming up instead of disappearing."]},
@@ -1086,6 +1087,7 @@ const RULE_FIELDS = [
   ["proteinPerMeal","Protein per meal","g at most","Fix this day won't add protein past this in one meal, so it's spread through the day. Lower it if big protein meals don't sit well."],
   ["vegPerDay","Non-starchy vegetables","servings a day","1/2 cup cooked or 1 cup raw leafy is one serving. The Cardiometabolic guide says up to 9."],
   ["spacingMin","Binder spacing","minutes from supplements","Psyllium and other binders. Your provider (11/25): at least 30 min from supplements."],
+  ["fiberMealMin","After a high-fiber meal","minutes before supplements and medicines","Used by Lite's High fiber now button. You set 2 hours (12/21)."],
   ["medSpacingMin","Binder spacing from medicines","minutes","Psyllium from medicines. The 30 min answer was for supplements, so this stays at 2 hours until you ask (it's on your doctor list)."],
   ["glLow","Low glycemic load","per meal, at or under",""],
   ["glHigh","High glycemic load","per meal, at or over",""]
@@ -2065,6 +2067,17 @@ function showIn(x, where){
 }
 
 const CARRY_MEALS = ["b","l","d"];
+
+const liteFiberGap = ()=> Number((S.rules||{}).fiberMealMin)||120;
+const isFiberish = s=> !!s.binder || /psyllium|fiber|fibre|inulin|chia|flax|bran/i.test(s.name||"");
+function liteFiberWait(mine, ev){
+  if(!ev.fiber) return; const F = mins(ev.fiber), until = F + liteFiberGap();
+  for(const x of mine){
+    if(x.rt || x.done || isFiberish(x.s) || x.due==null || x.due>=until) continue;
+    x.due = until; x.wait = false; x.late = false;
+    x.note = "High fiber at "+niceTime(ev.fiber)+", so this waits until "+niceTime(fromMins(until))+".";
+  }
+}
 function liteCarry(mine, ev, d){
   const now = liteNowM(), lc = a=> liteName(a).toLowerCase(), over = !!(ev.closed || ev.bed), M = CARRY_MEALS;
   const last = Math.max(-1, ...M.map((m,i)=> ev[m] ? i : -1)); // the latest meal eaten so far today
@@ -2101,7 +2114,7 @@ function liteSupps(key){
       if(h<0 && a!=="wake"){ const pl = litePlanned(a, d); due = pl!=null ? pl+Math.round(h*60) : null; if(at) due = due==null ? mins(at) : Math.min(due, mins(at)); }
       else { if(h<0) hh = 0; due = at ? mins(at)+Math.round(hh*60) : null; }
       mine.push({s, rt, a, k:kp+"@"+a, due, h:hh, done:!!done[kp+"@"+a]}); }
-    liteCarry(mine, ev, d);
+    liteCarry(mine, ev, d); liteFiberWait(mine, ev);
     
     const fi = full.filter(i=>i.id===pre+s.id || i.id.startsWith(pre+s.id+":")), fd = fi.filter(i=>fdone[i.id]).length;
     let extra = (fi.length && fd===fi.length) ? mine.length : fd - mine.filter(x=>x.done).length;
@@ -2392,13 +2405,14 @@ function renderLite(){
   liteEvSync(lg);
   const ateL = lg.ate||[], evChips = [];
   ateL.forEach((a,i)=>{ const n = (LITE_ANCHORS.find(([k])=>k===a.m)||[,"Ate"])[1]; evChips.push([a.t||"", `<span class="chip">${esc(n)} <input type="time" class="evtime" data-liteatetime="${i}" value="${esc(a.t||"")}" aria-label="${esc(n)} time, tap to change"></span>`]); });
-  for(const [a,n] of [...LITE_ANCHORS, ["closed","Kitchen closed"]]) if(ev[a] && !ateL.some(x=>x.m===a)) evChips.push([ev[a], `<span class="chip">${esc(n)} <input type="time" class="evtime" data-liteevtime="${a}" value="${esc(ev[a])}" aria-label="${esc(n)} time, tap to change"> <button class="linkbtn" data-liteunev="${a}" aria-label="Undo ${esc(n)}" style="margin-left:6px;font-size:1.5rem;line-height:1;font-weight:700;min-width:32px;min-height:32px;padding:0 4px;text-decoration:none">×</button></span>`]);
+  for(const [a,n] of [...LITE_ANCHORS, ["closed","Kitchen closed"], ["fiber","High fiber"]]) if(ev[a] && !ateL.some(x=>x.m===a)) evChips.push([ev[a], `<span class="chip">${esc(n)} <input type="time" class="evtime" data-liteevtime="${a}" value="${esc(ev[a])}" aria-label="${esc(n)} time, tap to change"> <button class="linkbtn" data-liteunev="${a}" aria-label="Undo ${esc(n)}" style="margin-left:6px;font-size:1.5rem;line-height:1;font-weight:700;min-width:32px;min-height:32px;padding:0 4px;text-decoration:none">×</button></span>`]);
   const evLine = evChips.sort((x,y)=>x[0].localeCompare(y[0])).map(x=>x[1]).join(" ");
   view.innerHTML = `<div class="stack lite">
     <section class="panel"><div class="lbig">
       ${ev.wake?"":`<button class="btn" data-liteev="wake">I'm up</button>`}
       <button class="btn" data-liteeat="1">Eating now</button>
       ${ev.closed?"":`<button class="btn ghost" data-liteclosed="1">Done eating for today</button>`}
+      <button class="btn ghost" data-liteev="fiber" title="Moves supplements and medicines not yet taken to ${esc(String(liteFiberGap()))} minutes after now">High fiber now</button>
       ${ev.bed?"":`<button class="btn ghost" data-liteev="bed">Going to bed</button>`}
     </div>${evLine?`<div class="chips" style="gap:6px;margin-top:8px">${evLine}</div>`:""}</section>
     ${typeof backupNudge==="function"?backupNudge():""}
@@ -2435,7 +2449,7 @@ function liteAddFood(){
 }
 function liteClick(t){
   const key = LITE.day || (t.dataset && t.dataset.day) || ymd(new Date());
-  if(t.dataset.liteev){ const lg = dayLog(key); (lg.ev=lg.ev||{})[t.dataset.liteev] = fromMins(liteNowM()); if(t.dataset.liteev==="wake"){ const D = (S.dayOver=S.dayOver||{}); (D[key]=D[key]||{}).wake = lg.ev.wake; } save(); render(); toast((t.dataset.liteev==="wake"?"Good morning":"Good night")+". Wrong time? Tap the time under the buttons to change it, or × to undo."); return true; }
+  if(t.dataset.liteev){ const lg = dayLog(key); (lg.ev=lg.ev||{})[t.dataset.liteev] = fromMins(liteNowM()); if(t.dataset.liteev==="wake"){ const D = (S.dayOver=S.dayOver||{}); (D[key]=D[key]||{}).wake = lg.ev.wake; } save(); render(); toast((t.dataset.liteev==="wake"?"Good morning":t.dataset.liteev==="fiber"?"Supplements and medicines wait until "+niceTime(fromMins(liteNowM()+liteFiberGap())):"Good night")+". Wrong time? Tap the time under the buttons to change it, or × to undo."); return true; }
   if(t.dataset.liteclosed){ const lg = dayLog(key); (lg.ev=lg.ev||{}).closed = fromMins(liteNowM()); liteKitchen(key, true); save(); render(); toast("Kitchen closed. Ticked in the full app too."); return true; }
   if(t.dataset.liteunev){ const lg = dayLog(key); if(t.dataset.liteunev==="wake" && S.dayOver && S.dayOver[key] && lg.ev && S.dayOver[key].wake===lg.ev.wake) delete S.dayOver[key].wake; if(lg.ev) delete lg.ev[t.dataset.liteunev]; if(t.dataset.liteunev==="closed") liteKitchen(key, false); if(QM_DONE[t.dataset.liteunev] && !(lg.ate||[]).some(a=>a.m===t.dataset.liteunev)) delete lg.done[QM_DONE[t.dataset.liteunev]]; save(); render(); return true; }
   if(t.dataset.liteloc){ if(!navigator.geolocation){ toast("This phone can't share its location"); return true; }
