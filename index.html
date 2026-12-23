@@ -171,8 +171,14 @@ table.rep th{color:var(--muted);font-weight:700}
 "use strict";
 const LS_KEY = "dh-me-v1";
 
-const APP_VERSION = "1.85.1";
+const APP_VERSION = "1.85.2";
+
+var ECK_MY_FOODS = [
+  { re:/(?=.*\bsquash\b)(?=.*\bmini\b).*\bmuffins?\b/i, protein:3.3, fiber:2, veg:0.1, src:"from your recipe, 40 minis a batch" },
+  { re:/(?=.*\bsquash\b).*\bmuffins?\b/i, protein:6.5, fiber:4, veg:0.2, src:"from your recipe, 20 medium a batch" }
+];
 const CHANGES = [
+  {v:"1.85.2", date:"2026-12-22", items:["Squash muffins count from your recipe: a mini is about 3 g protein and 2 g fiber, a medium about 6.5 g and 4 g, and a small share of a vegetable."]},
   {v:"1.85.1", date:"2026-12-22", items:["A snack with protein now counts toward your meals with protein.","Muffins, breads and crackers no longer count as vegetables. Without a label their protein and fiber show as unknown instead of a guess.","Protein ideas skip dried beans and flours and show ready-to-eat foods first."]},
   {v:"1.85.0", date:"2026-12-21", items:["How today is going now shows about how many grams of protein you've had, next to meals with protein, veg and fiber.","New fold, By meal: what counted. Each meal lists its foods and what each one counted as (protein, vegetable, fiber) with about how much protein and fiber, so you can see why something didn't count.","A food with a label but no protein number now still counts as protein when it is one (like bison). Protein at a snack adds grams but not a protein meal; the list says so."]},
   {v:"1.84.2", date:"2026-12-21", items:["The tick is now \"Avoid with fiber\": ticked means High fiber now moves it, unticked means it stays put. Sublingual ones start unticked."]},
@@ -2215,6 +2221,8 @@ function eckGroups(it){
   if(!out.size && !/\b(broth|stock|bouillon|powder|seasoning|sauce)\b/i.test(it.n||"")) for(const [g, re] of Object.entries(ECK_WORDS)) if(re.test(it.n||"")) out.add(g);
   return [...out];
 }
+
+function ECK_KNOWN(){ return typeof ECK_MY_FOODS!=="undefined" ? ECK_MY_FOODS : []; }
 const ECK_BAKED = /\b(muffins?|bread|loaf|loaves|cakes?|cupcakes?|cookies?|crackers?|brownies?|pancakes?|waffles?|scones?|biscuits?|bars?|granola|chips)\b/i;
 
 const ECK_SEASON = /\b(garlic|broth|stock|salt|pepper|oil|ghee|butter|lime|lemon|vinegar|herbs?|spices?|cilantro|parsley|basil|ginger|cumin|oregano|thyme|sage|turmeric|sauce|dressing|water|tea|coffee)\b/i;
@@ -2299,6 +2307,9 @@ function eckTally(key){
         rec(a, it.n, [...(has("prot")?["prot"]:[]), ...(v?["veg"]:[]), ...(has("fib")?["fib"]:[])], pg, fg, v);
         continue;
       }
+      const kn = ECK_KNOWN().find(k=>k.re.test(it.n||""));
+      if(kn){ const pg = kn.protein*q, fg = kn.fiber*q, v = (kn.veg||0)*q; t.veg += v; t.fib += fg;
+        rec(a, it.n, [...(pg>=ECK_PROT_G?["prot"]:[]), ...(v?["veg"]:[]), ...(fg>=2?["fib"]:[])], pg, fg, v); t.rows[t.rows.length-1].src = kn.src; continue; }
       if(ECK_BAKED.test(it.n||"") && !ECK_WORDS.prot.test(it.n||"") && !ECK_ID_GROUP(it.id||"").length){ rec(a, it.n, [], 0, 0, 0, true); continue; }
       if(!it.id || !ECK_ID_GROUP(it.id).length){
         const txt = String(it.n||"").replace(/\b(?:[a-z]+\s+){0,2}(?:broth|stock|bouillon)\b/gi, " ");
@@ -2330,7 +2341,7 @@ function eckByMealHtml(t){
   return `<details style="margin-top:8px"><summary><small>By meal: what counted</small></summary><div class="stack" style="gap:6px;margin-top:4px">${ms.map(m=>{
     const rs = by[m], pg = rs.reduce((s,r)=>s+r.pg,0), fg = rs.reduce((s,r)=>s+r.fg,0), v = rs.reduce((s,r)=>s+r.veg,0);
     return `<div><b>${esc((ECK_SLOTN[m]||m).replace(/^a /,"").replace(/^./,c=>c.toUpperCase()))}</b> <small class="muted">${rs.every(r=>r.unk)?`protein and fiber unknown · ${fmtQ(v)} veg`:`${rs.some(r=>r.unk)?"at least ":"about "}${Math.round(pg)} g protein · ${Math.round(fg)} g fiber · ${fmtQ(v)} veg`}</small>
-      <ul style="margin:2px 0 0;padding-left:18px">${rs.map(r=>`<li><small>${esc(r.n||"")}${r.tags.length?` <span class="muted">(${r.tags.map(g=>ECK_TAGW[g]).join(", ")}${r.pg>=1?", about "+Math.round(r.pg)+" g protein":""}${r.label?", from its label":""})</span>`:r.unk?` <span class="muted">(protein and fiber unknown: add its label in Pantry to count it)</span>`:` <span class="muted">(not counted)</span>`}</small></li>`).join("")}</ul></div>`; }).join("")}
+      <ul style="margin:2px 0 0;padding-left:18px">${rs.map(r=>`<li><small>${esc(r.n||"")}${r.tags.length?` <span class="muted">(${r.tags.map(g=>ECK_TAGW[g]).join(", ")}${r.pg>=1?", about "+Math.round(r.pg)+" g protein":""}${r.label?", from its label":""}${r.src?", "+esc(r.src):""})</span>`:r.unk?` <span class="muted">(protein and fiber unknown: add its label in Pantry to count it)</span>`:` <span class="muted">(not counted)</span>`}</small></li>`).join("")}</ul></div>`; }).join("")}
     <small class="muted">Grams are estimates for one serving (3 oz meat or fish, 1 egg, ½ cup beans), from USDA FoodData Central. A food's label wins.</small></div></details>`;
 }
 
