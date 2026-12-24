@@ -171,13 +171,14 @@ table.rep th{color:var(--muted);font-weight:700}
 "use strict";
 const LS_KEY = "dh-me-v1";
 
-const APP_VERSION = "1.85.2";
+const APP_VERSION = "1.85.3";
 
 var ECK_MY_FOODS = [
   { re:/(?=.*\bsquash\b)(?=.*\bmini\b).*\bmuffins?\b/i, protein:3.3, fiber:2, veg:0.1, src:"from your recipe, 40 minis a batch" },
   { re:/(?=.*\bsquash\b).*\bmuffins?\b/i, protein:6.5, fiber:4, veg:0.2, src:"from your recipe, 20 medium a batch" }
 ];
 const CHANGES = [
+  {v:"1.85.3", date:"2026-12-23", items:["Tapping Add a supplement or Add a routine step no longer puts a blank \"New supplement\" on your daily list. It shows up there once you type a name or dose. A blank one already on your list is set to Not taking now, and you can remove it in Supplements & routine."]},
   {v:"1.85.2", date:"2026-12-22", items:["Squash muffins count from your recipe: a mini is about 3 g protein and 2 g fiber, a medium about 6.5 g and 4 g, and a small share of a vegetable."]},
   {v:"1.85.1", date:"2026-12-22", items:["A snack with protein now counts toward your meals with protein.","Muffins, breads and crackers no longer count as vegetables. Without a label their protein and fiber show as unknown instead of a guess.","Protein ideas skip dried beans and flours and show ready-to-eat foods first."]},
   {v:"1.85.0", date:"2026-12-21", items:["How today is going now shows about how many grams of protein you've had, next to meals with protein, veg and fiber.","New fold, By meal: what counted. Each meal lists its foods and what each one counted as (protein, vegetable, fiber) with about how much protein and fiber, so you can see why something didn't count.","A food with a label but no protein number now still counts as protein when it is one (like bison). Protein at a snack adds grams but not a protein meal; the list says so."]},
@@ -1157,6 +1158,10 @@ let SERVER = false;
 let LAPTOP = false; 
 function lsGet(){ try{ return JSON.parse(localStorage.getItem(LS_KEY)||"null"); }catch(e){ return null; } }
 function lsSet(v){ try{ localStorage.setItem(LS_KEY, JSON.stringify(v)); }catch(e){} }
+
+const DRAFT_NAMES = ["New supplement", "New step"];
+function blankDraft(x){ return DRAFT_NAMES.includes(String(x.name||"").trim()) && !["dose","times","how","notes"].some(k=>String(x[k]||"").trim()); }
+function draftEdit(x, f){ if(!x.draft) return; if(f==="active" || !blankDraft(x)){ delete x.draft; if(f!=="active") x.active = true; } }
 function merge(saved){
   const d = defaults(), d0 = defaults();
   if(!saved || typeof saved!=="object") return d;
@@ -1236,6 +1241,7 @@ function merge(saved){
   out.moved = out.moved||[];
   out.rules = Object.assign(defaultRules(), out.rules||{});
   out.leads = Object.assign({home:"10, 5", town:"40, 30"}, out.leads||{});
+  for(const x of [...(out.supplements||[]), ...(out.routine||[])]) if(x.active && blankDraft(x)){ x.active = false; x.draft = true; }
   return out;
 }
 async function load(){
@@ -3442,7 +3448,7 @@ view.addEventListener("change",e=>{
     if(!t.checked && lg.cooked){ for(const x of lg.cooked) S.stock[x.id]=Math.max(0,(Number(S.stock[x.id])||0)-x.n); delete lg.cooked; } }
   if(t.dataset.stock){ S.stock[t.dataset.stock]=Math.max(0,Number(t.value)||0); save(); renderWeek(); return; }
   if(t.dataset.done){ const lg = dayLog(t.dataset.day); if(t.checked){ lg.done[t.dataset.done]=true; undoMissed(t.dataset.day, t.dataset.done); } else delete lg.done[t.dataset.done]; syncFromTick(t.dataset.day, t.dataset.done, t.checked); save(); render(); return; }
-  if(t.dataset.r!==undefined){ const r=S.routine[+t.dataset.r]; r[t.dataset.f] = t.type==="checkbox"? t.checked : t.value; save(); if(t.type==="checkbox"||t.dataset.f==="times") renderSupps(); return; }
+  if(t.dataset.r!==undefined){ const r=S.routine[+t.dataset.r]; r[t.dataset.f] = t.type==="checkbox"? t.checked : t.value; draftEdit(r, t.dataset.f); save(); if(t.type==="checkbox"||t.dataset.f==="times") renderSupps(); return; }
   for(const [attr,list] of [["r","routine"],["s","supplements"]]){
     if(t.dataset[attr+"day"]!==undefined){ const x=S[list][+t.dataset[attr+"day"]], dw=+t.value; x.days=(x.days||[]).filter(v=>v!==dw); if(t.checked) x.days.push(dw); x.days.sort(); save(); renderSupps(); return; }
     if(t.dataset[attr+"every"]!==undefined){ const x=S[list][+t.dataset[attr+"every"]]; x.alt=false; x.days = t.checked ? [] : [0,1,2,3,4,5,6]; save(); renderSupps(); return; }
@@ -3450,7 +3456,7 @@ view.addEventListener("change",e=>{
     if(t.dataset[attr+"altfrom"]!==undefined){ const x=S[list][+t.dataset[attr+"altfrom"]]; if(parseYmd(t.value)) x.altFrom=t.value; save(); renderSupps(); return; }
     if(t.dataset[attr+"per"]!==undefined){ const x=S[list][+t.dataset[attr+"per"]]; x.perDay=Math.max(1,Math.min(4,Number(t.value)||1)); save(); renderSupps(); return; }
   }
-  if(t.dataset.s!==undefined){ const s=S.supplements[+t.dataset.s]; s[t.dataset.f] = t.type==="checkbox"? t.checked : t.value; save(); if(t.type==="checkbox"||t.dataset.f==="times") renderSupps(); return; }
+  if(t.dataset.s!==undefined){ const s=S.supplements[+t.dataset.s]; s[t.dataset.f] = t.type==="checkbox"? t.checked : t.value; draftEdit(s, t.dataset.f); save(); if(t.type==="checkbox"||t.dataset.f==="times") renderSupps(); return; }
   if(t.dataset.wid){ const w=S.week[t.dataset.wid]=S.week[t.dataset.wid]||{ids:{}}; (w.ids=w.ids||{})[t.dataset.slot]=t.value; save(); renderWeek(); return; }
   if(t.dataset.wnote){ (S.week[t.dataset.wnote]=S.week[t.dataset.wnote]||{ids:{}}).note=t.value; save(); return; }
   if(t.dataset.pull){ S.pull[t.dataset.pull]=t.value.split("\n").map(x=>x.trim()).filter(Boolean); save(); return; }
@@ -3638,8 +3644,8 @@ view.addEventListener("click",async e=>{
     else { t.dataset.armed="1"; t.textContent="Tap again to remove"; }
     return;
   }
-  if(t.id==="addRoutine"){ const nid = "r"+Date.now(); EDIT_OPEN.add("r:"+nid); (S.routine=S.routine||[]).push({id:nid, name:"New step", how:"", times:"", days:[], active:true, pending:false, notes:"", where:"home"}); save(); renderSupps(); return; }
-  if(t.id==="addSupp"){ const nid = "s"+Date.now(); EDIT_OPEN.add("s:"+nid); S.supplements.push({id:nid, name:"New supplement", dose:"", times:"", how:"", binder:false, active:true, pending:false, notes:"", where:"home"}); save(); renderSupps(); return; }
+  if(t.id==="addRoutine"){ const nid = "r"+Date.now(); EDIT_OPEN.add("r:"+nid); (S.routine=S.routine||[]).push({id:nid, name:"New step", how:"", times:"", days:[], active:false, draft:true, pending:false, notes:"", where:"home"}); save(); renderSupps(); return; }
+  if(t.id==="addSupp"){ const nid = "s"+Date.now(); EDIT_OPEN.add("s:"+nid); S.supplements.push({id:nid, name:"New supplement", dose:"", times:"", how:"", binder:false, active:false, draft:true, pending:false, notes:"", where:"home"}); save(); renderSupps(); return; }
   if(t.id==="notifyBtn"){
     try{ const p = await Notification.requestPermission(); toast(p==="granted"?"Reminders on while this page is open":"This browser blocked reminders"); }
     catch(_){ toast("This browser can't show reminders here"); }
