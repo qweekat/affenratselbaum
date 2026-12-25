@@ -171,13 +171,14 @@ table.rep th{color:var(--muted);font-weight:700}
 "use strict";
 const LS_KEY = "dh-me-v1";
 
-const APP_VERSION = "1.86.5";
+const APP_VERSION = "1.87.0";
 
 var ECK_MY_FOODS = [
   { re:/(?=.*\bsquash\b)(?=.*\bmini\b).*\bmuffins?\b/i, protein:3.3, fiber:2, veg:0.1, src:"from your recipe, 40 minis a batch" },
   { re:/(?=.*\bsquash\b).*\bmuffins?\b/i, protein:6.5, fiber:4, veg:0.2, src:"from your recipe, 20 medium a batch" }
 ];
 const CHANGES = [
+  {v:"1.87.0", date:"2026-12-25", items:["Your blood type O list is on, after your own rules. Foods it says to avoid are flagged, including cream cheese, goat cheese, blackberries, strawberries, cinnamon and vanilla.","Foods it says to eat only a few times a month, or rarely, are marked keep-small. That covers yogurt (once a week at most), eggs, butter, mozzarella and feta, chickpeas, black beans and most other beans, tofu, oats and most grains. Bolita beans aren't limited.","Your mold, blood sugar and saturated fat rules all stay on too. You can turn the list off under My rules, in Blood type O list.","Your two chickpea lunches in the week plan are now salmon and chicken bowls, and the lamb stew is made with bolita beans."]},
   {v:"1.86.5", date:"2026-12-25", items:["Bean, nut and seed limits now only apply while flare-up mode is on. Outside a flare, the meal checker and pantry no longer cap beans, nuts and seeds, or flag beans and seeds without protein.","Plain chocolate is no longer flagged outside a flare-up. Sweetened chocolate is still avoid (mold diet), and bitter chocolate is still fine.","Mold rules, turkey and your other food rules stay on all the time."]},
   {v:"1.86.4", date:"2026-12-25", items:["Pre-ground black pepper is marked avoid in the meal checker and pantry. Whole peppercorns you grind fresh are fine.","Whole olives are marked avoid. Olive oil is still fine."]},
   {v:"1.86.3", date:"2026-12-25", items:["Pantry label details have a new optional line, Vegetable servings in one, for homemade food. How today is going counts it by your number."]},
@@ -803,7 +804,7 @@ const RECIPES = {
   l_sardine:{t:"l", n:"Sardines with cucumber and toast", d:"Sardines, cucumber with lime, buckwheat bread.", pull:[]},
   d_chickenstew:{t:"d", n:"Chicken butternut stew night", you:"Chard, black pepper, lime, 1/2 cup beans on the side (bean)", his:"Brown or white rice", pull:["Chicken butternut stew","1/2 cup beans"]},
   d_bison:{t:"d", n:"Bison skillet bowls", you:"Quinoa, 1/2 cup beans, sheep feta, jalapeño, lime, cilantro (bean)", his:"Potatoes", pull:["Bison skillet meat","1/2 cup quinoa (dinner)","1/2 cup beans"]},
-  d_lamb:{t:"d", n:"Lamb chickpea stew night", you:"Spinach, jalapeño or serrano, lime (the chickpeas are your bean serving)", his:"Brown or white rice", pull:["Lamb chickpea stew"]},
+  d_lamb:{t:"d", n:"Lamb bean stew night", you:"Spinach, jalapeño or serrano, lime (make it with bolita beans, not chickpeas; the beans are your bean serving)", his:"Brown or white rice", pull:["Lamb chickpea stew"]},
   d_chickenplate:{t:"d", n:"Shredded chicken plate", you:"Roasted beets and sweet potato (or butternut), artichoke hearts, snap peas, lime, cilantro", his:"Potatoes, brown or white rice", pull:["Shredded chicken (dinner)"]},
   d_fish:{t:"d", n:"Fish tray dinner", you:"Acorn squash and snap peas from the same tray", his:"Potatoes", pull:["Sablefish or trout, if frozen"]},
   d_beansoup:{t:"d", n:"Black bean pumpkin soup", you:"Jalapeño and lime at the table (bean)", his:"", pull:[]},
@@ -1024,6 +1025,38 @@ const MOLD_T2_Q = "On Break the Mold Tier 2, is a squeeze of lime juice for flav
 const HEART_WORDS = [{word:"red yeast rice|red yeast|monascus", label:"Red yeast rice (grown on mold)", level:"avoid", why:"Made by growing a mold (Monascus) on rice, and it can carry a mold toxin. Out on Break the Mold."}];
 const SATFAT_WORDS = [{word:"cream cheese|mozzarella|feta|gyro|gyros|gyro meat|lamb|ground beef|ground lamb|burger|burgers|ribeye", label:"High in saturated fat (keep to your week's limits)", level:"limit",
   why:"Your saturated fat working limit is on. Choose fish, skinless chicken, or beans more often. Cheese about 1 oz at a time, on days without red meat."}];
+
+const BT_O_RULES = [
+      ["meat", "avoid", "Pork, bacon, ham and goose", "pork|bacon|ham|goose"],
+      ["seafood", "avoid", "Some seafood: barracuda, catfish, caviar, conch, pickled herring, lox and octopus", "barracuda|catfish|caviar|conch|pickled herring|lox|smoked salmon|octopus"],
+      ["dairy", "avoid", "Milk, buttermilk, kefir, cream, sour cream, ice cream, whey and most cheeses (cream cheese and goat cheese too)", "(?<!coconut |almond |oat |rice |hemp |cashew |flax |soy )milk|buttermilk|kefir|half and half|half-and-half|sour cream|ice cream|sherbet|whey|casein|(?<!farmer |farmer's |feta |mozzarella )cheeses?|cheddar|gouda|edam|brie|camembert|ricotta|parmesan|provolone|gruyere|swiss cheese|monterey jack|colby|munster|muenster|neufchatel|paneer|jarlsberg|emmenthal|emmental"],
+      ["yogurt", "limit", "Yogurt: rarely, 0 to 1 times a week", "yogurt|yoghurt", "On the blood type %T list as rare, 0 to 1 times a week. Studies haven't shown blood type is why this diet helps, so keep what works for you."],
+      ["dairyocc", "limit", "Butter, ghee, eggs, feta, mozzarella and farmer cheese: a few times a month", "(?<!peanut |almond |nut |seed |sunflower |cashew |apple |sunbutter )butter|ghee|eggs?|feta|mozzarella|farmer cheese|farmer's cheese", "On the blood type %T list as a few times a month. Studies haven't shown blood type is why this diet helps, so keep what works for you."],
+      ["beans", "avoid", "Kidney, navy and copper beans, tamarind, and all lentils", "kidney beans?|navy beans?|copper beans?|tamarind|lentils?"],
+      ["beansocc", "limit", "Most other beans, soy and tofu (black, garbanzo, cannellini, fava, lima, green and white beans, tempeh): a few times a month", "black beans?|garbanzos?|garbanzo beans?|chickpeas?|cannellini|fava beans?|broad beans?|lima beans?|green beans?|snap beans?|northern beans?|great northern|red beans?|white beans?|soy ?beans?|edamame|mung bean sprouts|tofu|tempeh", "On the blood type %T list as a few times a month. Studies haven't shown blood type is why this diet helps, so keep what works for you."],
+      ["nuts", "avoid", "Peanuts, cashews, pistachios, Brazil nuts and poppy seeds", "peanuts?|peanut butter|cashews?|pistachios?|brazil nuts?|poppy seeds?"],
+      ["oils", "avoid", "Corn, coconut, peanut, safflower, cottonseed, borage, evening primrose and wheat germ oils", "corn oil|coconut oil|peanut oil|safflower oil|cottonseed oil|borage oil|evening primrose|wheat germ"],
+      ["grains", "avoid", "Wheat and gluten flours, couscous, corn and popcorn", "wheat|whole wheat|semolina|durum|bulgur|farro|graham|gluten flour|seitan|couscous|corn|cornmeal|corn flour|polenta|grits|popcorn|tortilla chips"],
+      ["grainsocc", "limit", "Other grains: barley, rye, spelt, kamut, millet, quinoa, amaranth, teff, tapioca, wild rice and soba: a few times a month", "barley|rye|spelt|kamut|millet|quinoa|amaranth|teff|tapioca|wild rice|soba|gluten-free bread", "On the blood type %T list as a few times a month. Studies haven't shown blood type is why this diet helps, so keep what works for you."],
+      ["oats", "limit", "Oats and oat bran (avoid if you're trying to lose weight or have ongoing inflammation)", "oats|oatmeal|oat bran|oat flour|rolled oats", "On the blood type %T list as avoid with a weight-loss goal or ongoing inflammation, and fine otherwise. Studies haven't shown blood type is why this diet helps, so keep what works for you."],
+      ["veg", "avoid", "Some vegetables: potatoes (not sweet potatoes), cabbage, Brussels sprouts, cauliflower, eggplant, mustard greens, button and shiitake mushrooms, olives, pickles, sauerkraut, capers, alfalfa sprouts, rhubarb, aloe and spirulina", "(?<!sweet )potato|(?<!sweet )potatoes|cabbage|brussels sprouts|cauliflower|eggplants?|aubergine|mustard greens|shiitakes?|button mushrooms?|white mushrooms?|olives?(?! oil)|pickles?|sauerkraut|capers|alfalfa sprouts|rhubarb|aloe|spirulina|gum arabic"],
+      ["vegocc", "limit", "Jicama: a few times a month", "jicama", "On the blood type %T list as a few times a month. Studies haven't shown blood type is why this diet helps, so keep what works for you."],
+      ["fruit", "avoid", "Some fruit: oranges, tangerines, strawberries, blackberries, cantaloupe, honeydew, coconut, avocado, lychee, plantain, and apple juice or cider", "oranges?|orange juice|tangerines?|mandarins?|clementines?|strawberry|strawberries|blackberry|blackberries|cantaloupe|honeydew|coconut(?! oil| aminos)|avocados?|guacamole|lychees?|plantains?|apple juice|apple cider(?! vinegar)"],
+      ["spices", "avoid", "Ground black and white pepper (whole peppercorns are fine), cinnamon, nutmeg, mace and vanilla", "(?<!fresh |freshly |cracked )(?:pre-?ground |ground )(?:black |white )?pepper(?!corns?)|(?<!ground |cracked )(?:black|white) pepper(?!corns?)|cinnamon|nutmeg|mace|vanilla"],
+      ["condiments", "avoid", "Ketchup, MSG, most vinegars (balsamic, cider, red wine, white), guar gum, corn syrup, dextrose, fructose and maltodextrin", "ketchup|msg|monosodium glutamate|balsamic|(?:apple )?cider vinegar|red wine vinegar|white vinegar|distilled vinegar|guar gum|corn syrup|dextrose|fructose|maltodextrin"],
+      ["drinks", "avoid", "Coffee (decaf too), black tea, soda, liquor and kombucha", "coffee|decaf|black tea|(?<!baking |club )sodas?(?! water)|soft drinks?|cola|liquor|vodka|whiskey|whisky|rum|gin|tequila|kombucha|guarana"],
+      ["herbs", "avoid", "Some herbal teas and herbs: alfalfa, burdock, echinacea, goldenseal, milk thistle, red clover, senna, St John's wort, yellow dock and others", "alfalfa tea|blue cohosh|burdock|chaparral|chrysanthemum|coltsfoot|comfrey|corn silk|echinacea|gentian|goldenseal|guggul|milk thistle|red clover|sassafras|senna|shepherd's purse|strawberry leaf|st\\.? john's wort|yellow dock"],
+];
+const BT_O_WHY = "On your blood type O list.";
+function syncBT(){
+  const want = S.btOff ? [] : BT_O_RULES.map(([k, level, label, pat, why])=>{ const short = label.replace(/:.*$| \(.*$/,""); return {word: short.toLowerCase(), pat, level, label: short, why: why ? why.replace("%T","O").replace(/ Studies haven't.*$/,"") : BT_O_WHY, bt:"O", dkey:k}; });
+  const cur = (S.rules.extra||[]).filter(x=>x.bt);
+  if(JSON.stringify(cur)===JSON.stringify(want)) return false;
+  S.rules.extra = (S.rules.extra||[]).filter(x=>!x.bt).concat(want);
+  if(!S.btOff && !S.btWeekSwap && S.week){ S.btWeekSwap = {}; const alt = ["l_salmon","l_chicken"]; let i = 0;
+    for(const [day,w] of Object.entries(S.week)) if(w && w.ids && w.ids.l==="l_chickpea"){ S.btWeekSwap[day] = "l_chickpea"; w.ids.l = alt[i++ % alt.length]; } }
+  return true;
+}
 function syncHeart(){
   const want = [...HEART_WORDS.map(x=>Object.assign({}, x, {heart:true})), ...((S.eatGoals||{}).satFatG ? SATFAT_WORDS.map(x=>Object.assign({}, x, {heart:true})) : [])];
   const cur = (S.rules.extra||[]).filter(x=>x.heart);
@@ -1394,7 +1427,7 @@ function cookSession(d){
 
 const BASES = {
   r_chickenstew:{n:"Chicken, butternut and leek stew", unit:"bowls", yield:8, min:45, where:"stove"},
-  r_lambstew:{n:"Lamb, chickpea and pumpkin stew", unit:"bowls", yield:8, min:90, where:"stove"},
+  r_lambstew:{n:"Lamb, bolita bean and pumpkin stew", unit:"bowls", yield:8, min:90, where:"stove"},
   r_bison:{n:"Bison zucchini skillet meat", unit:"portions", yield:6, min:20, where:"stove"},
   r_shredded:{n:"Poached shredded chicken", unit:"4 oz portions", yield:10, min:25, where:"stove", note:"Strain and freeze the poaching liquid as broth."},
   r_beans:{n:"Anasazi or bolita bean pot", unit:"half-cup portions", yield:12, min:150, where:"stove", soak:true},
@@ -3341,6 +3374,9 @@ function renderRules(){
     <label style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input type="checkbox" data-moldon="1" ${S.moldOff?"":"checked"}> <span><b>I'm on the mold diet (Break the Mold Tier 1)</b><br><small class="muted">Untick when you're done. Yeast, corn, potatoes, pickles, vinegar, grapes, dried fruit, aged cheese, peanuts, kombucha and cider stop being flagged. Sweets, juice, alcohol, black tea, mushrooms and cantaloupe stay flagged, since they're on your other lists too (blood sugar, liver, allergies).</small></span></label>
     ${S.moldOff?"":`<label style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input type="checkbox" data-moldtier2="1" ${S.moldTier2?"checked":""}> <span><b>Also follow Tier 2</b><br><small class="muted">Avoids all fruit, starchy vegetables (squash, pumpkin; beets only in small portions), all grains (quinoa and buckwheat too), fermented foods, nuts already shelled (in-shell nuts are fine), vinegar or sugar condiments, and soured milk (yogurt is fine). Cream cheese and feta are "check first". Sweet potato is out here as a starchy vegetable. Beans and chickpeas stay. This cuts most of your fiber foods, so psyllium and chia matter more. Lime is marked "check first" until your provider answers (the question is on your doctor list).</small></span></label>`}
   </section>
+  <section class="panel" id="btPanel"><h2>Blood type O list</h2>
+    <label style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input type="checkbox" data-btlist="1" ${S.btOff?"":"checked"}> <span><b>Follow my type O list</b><br><small class="muted">From D'Adamo's type O food list (version 4.3, 2000). Foods to avoid are flagged, and foods for a few times a month or less (yogurt, eggs, butter, mozzarella and feta, chickpeas, black beans and most other beans, tofu, oats and most grains) are keep-small. Bolita beans aren't limited. Your own rules come first.</small></span></label>
+  </section>
   <section class="panel" id="flarePanel"><h2>Flare-up mode</h2>
     <p class="muted" style="margin:0">Beans, soy, nuts, seeds, chocolate and oats are high in arginine, which some people limit during a flare. Turn this on for a while to flag them everywhere, including the meal checker and the shopping list, and to swap the meals that use them. It turns itself off after the last day.</p>
     ${S.flare.on?`<p style="margin:0"><b>On through ${esc(S.flare.until)}.</b></p>
@@ -3433,7 +3469,7 @@ function docText(){
 }
 
 function render(){
-  if(syncMoldTier2() | pfEnsure() | moldStrict() | syncHeart()) save(); pfRefresh();
+  if(syncMoldTier2() | pfEnsure() | moldStrict() | syncHeart() | syncBT()) save(); pfRefresh();
   const navTab = TAB==="today"||TAB==="quick"||TAB==="lite"||TAB==="tomorrow" ? TAB : "more";
   document.querySelectorAll("nav.tabs button").forEach(b=>b.setAttribute("aria-selected", b.dataset.tab===navTab));
   document.querySelectorAll(".dh-bar a").forEach(a=>{ const h=a.getAttribute("href"), on = h==="index.html#more" ? navTab==="more" : h==="index.html#today" && navTab!=="more"; if(on) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current"); });
@@ -3569,6 +3605,7 @@ view.addEventListener("change",e=>{
     save(); render(); toast("Saved"); return; }
   if(t.dataset.gbon){ setWatchFat(t.checked); save(); render(); toast(t.checked?"Watch fat on":"Watch fat off"); return; }
   if(t.dataset.moldon){ setMoldDiet(t.checked); save(); render(); toast(t.checked?"Mold diet on":"Mold diet off"); return; }
+  if(t.dataset.btlist){ S.btOff = !t.checked; syncBT(); save(); render(); toast(t.checked?"Type O list is on":"Type O list is off"); return; }
   if(t.dataset.moldtier2){ setMoldTier2(t.checked); save(); render(); toast(t.checked?"Tier 2 is on":"Back to Tier 1 only"); return; }
   if(t.dataset.flareuntil){ if(t.value){ S.flare.until=t.value; for(const x of S.rules.extra) if(x.flare) x.why="High in arginine. Flare-up mode through "+t.value.slice(5).replace("-","/")+"."; logRule("Flare-up mode now through "+t.value); save(); } return; }
   if(t.dataset.missSet){ const k=t.dataset.missSet, old=S.miss[k]; S.miss[k]= t.type==="number" ? Number(t.value) : t.value; logRule("Missed items, "+MISS_FIELDS.find(x=>x[0]===k)[1].toLowerCase()+": "+old+" → "+S.miss[k]); save(); return; }

@@ -256,7 +256,7 @@ footer a, .lede a { color: var(--accent); }
   if (!FLARE_ON) { R.beansPerDay = 99; R.nutsSeedsTbsp = 99; }
   // A rule word is plain text with "|" between alternatives, matched whole-word and case-insensitive.
   const userPat = w => String(w || '').split('|').map(x => x.trim()).filter(Boolean).map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+')).join('|');
-  const userRule = (level, x) => { const p = userPat(x && x.word); return p ? { level, re: new RegExp('(?<![\\p{L}\\p{N}])(?:' + p + ')(?![\\p{L}\\p{N}])', 'giu'), label: x.label || x.word, why: x.why || 'From your rules.' } : null; };
+  const userRule = (level, x) => { const p = (x && x.pat) || userPat(x && x.word); return p ? { level, re: new RegExp('(?<![\\p{L}\\p{N}])(?:' + p + ')(?![\\p{L}\\p{N}])', 'giu'), label: x.label || x.word, why: x.why || 'From your rules.' } : null; };
   const USER_OK = ((USER_RULES && USER_RULES.ok) || []).map(x => userRule('ok', x)).filter(Boolean);
   // Your own rules come first, then lists of any kind (diagnosis lists, diet tiers, flare-up and other lists), so a list never overrides a rule you set.
   const LIST_TAG = x => !!(x.diag || x.tier2 || x.flare || x.heart || x.bt || x.list);
