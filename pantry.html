@@ -467,6 +467,7 @@ async function readLabelOnPhone(blob, el){
     ['avoid', 'vanilla', 'Vanilla', 'On your avoid list. Often in protein bars, granola, and yogurt.'],
     ['avoid', 'coconut(?: oil| milk| cream| flour| sugar| water| flakes)?|copra', 'Coconut', 'On your avoid list.'],
     ['avoid', 'brown sugar|cane sugar|coconut sugar|powdered sugar|sugar|honey|maple(?: syrup)?|molasses|corn syrup|candy|candies|syrup|frosting|icing|jam|jelly|caramel|dessert|ice cream|sorbet', 'Sweets and sugar', 'Break the Mold Tier 1 avoids sweets. Sweeten with berries, a little ripe persimmon or kiwi, and warm spices like cardamom or ginger.'],
+    ['avoid', 'red yeast rice|red yeast|monascus', 'Red yeast rice', 'Made by growing a mold (Monascus) on rice, and it can carry a mold toxin. Out on Break the Mold.'],
     ['note', 'wild rice', 'Wild rice', 'Not true rice: it is the seed of a different grass, with more protein and fiber and a lower glycemic index (about 57). Fine in a normal portion with protein. Out on Break the Mold Tier 2 with all grains.'],
     ['limit', '(?:brown|black|red|forbidden) rice', 'Whole-grain rice', 'Gentler on blood sugar than white rice, but still a lot of starch. Keep it small (1/2 cup cooked), at dinner, with protein and vegetables. (Out on Break the Mold Tier 2 with all grains.)'],
     ['avoid', '(?:white|jasmine|basmati|sushi|arborio|sticky|instant|minute|fried|spanish|mexican|yellow|coconut) rice|risotto|rice (?:noodles?|flour|cakes?|crackers?|pasta|paper|milk|syrup)|rice(?! bran| vinegar)', 'White rice (high glycemic)', 'Rice that does not say brown, black or red is almost always white rice. It spikes blood sugar fast (glycemic index about 73) and counts as a simple carb on Break the Mold Tier 1. Quinoa, buckwheat groats, or a small sweet potato instead. Rice in his part of a shared meal is for his plate only.'],
@@ -1965,7 +1966,7 @@ var HH = (function(){
   // ---------- Nutrition label photo (only when served by all systems you, which reads the photo offline) ----------
   const LABEL_FIELDS = [['serving', 'Serving size', 'text'], ['servings', 'Servings per container', 'text'], ['calories', 'Calories', 'num'],
     ['carbs', 'Total carbs (g)', 'num'], ['fiber', 'Fiber (g)', 'num'], ['sugar', 'Total sugars (g)', 'num'], ['addedSugar', 'Added sugars (g)', 'num'],
-    ['protein', 'Protein (g)', 'num'], ['fat', 'Fat (g)', 'num'], ['sodium', 'Sodium (mg)', 'num']];
+    ['protein', 'Protein (g)', 'num'], ['fat', 'Fat (g)', 'num'], ['satFat', 'Saturated fat (g)', 'num'], ['sodium', 'Sodium (mg)', 'num']];
   let label = null;
   const served = location.protocol.startsWith('http');
   // On a phone, offer the camera directly and call the other button "a saved photo".

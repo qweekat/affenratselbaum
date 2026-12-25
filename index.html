@@ -171,13 +171,14 @@ table.rep th{color:var(--muted);font-weight:700}
 "use strict";
 const LS_KEY = "dh-me-v1";
 
-const APP_VERSION = "1.85.4";
+const APP_VERSION = "1.86.0";
 
 var ECK_MY_FOODS = [
   { re:/(?=.*\bsquash\b)(?=.*\bmini\b).*\bmuffins?\b/i, protein:3.3, fiber:2, veg:0.1, src:"from your recipe, 40 minis a batch" },
   { re:/(?=.*\bsquash\b).*\bmuffins?\b/i, protein:6.5, fiber:4, veg:0.2, src:"from your recipe, 20 medium a batch" }
 ];
 const CHANGES = [
+  {v:"1.86.0", date:"2026-12-24", items:["How today is going can show saturated fat: about how many grams today against a daily limit you set (off until you set one), which foods gave the most, and your last 7 days of red meat meals, fish meals and cheese against your week's limits. Change them under \"Saturated fat and the week's mix\".","While that limit is on, the fattiest foods (cheese, lamb, gyro, ground beef and similar) are marked keep-small in the meal checker and pantry.","Red yeast rice is marked avoid: it is grown on mold.","Pantry labels have a Saturated fat line, and a label's number wins.","Update files can set your eating goals and add a note to a lab result."]},
   {v:"1.85.4", date:"2026-12-23", items:["A new supplement or routine step starts with an empty name box, with \"New supplement\" shown only as grey hint text, so there is nothing to delete first."]},
   {v:"1.85.3", date:"2026-12-23", items:["Tapping Add a supplement or Add a routine step no longer puts a blank \"New supplement\" on your daily list. It shows up there once you type a name or dose. A blank one already on your list is set to Not taking now, and you can remove it in Supplements & routine."]},
   {v:"1.85.2", date:"2026-12-22", items:["Squash muffins count from your recipe: a mini is about 3 g protein and 2 g fiber, a medium about 6.5 g and 4 g, and a small share of a vegetable."]},
@@ -1014,6 +1015,16 @@ const MOLD_T2_WORDS = [
 
 const MOLD_T2_OK = [{word:"walnuts in the shell|walnuts in shell|in-shell walnuts|in shell walnuts|pecans in the shell|pecans in shell|in-shell pecans|in shell pecans|hazelnuts in the shell|hazelnuts in shell|in-shell hazelnuts|in shell hazelnuts|nuts in the shell|nuts in shell|in-shell nuts|in shell nuts", label:"Nuts in the shell (Tier 2 allows them)"}];
 const MOLD_T2_Q = "On Break the Mold Tier 2, is a squeeze of lime juice for flavor OK, or is it out with all fruit?";
+
+const HEART_WORDS = [{word:"red yeast rice|red yeast|monascus", label:"Red yeast rice (grown on mold)", level:"avoid", why:"Made by growing a mold (Monascus) on rice, and it can carry a mold toxin. Out on Break the Mold."}];
+const SATFAT_WORDS = [{word:"cream cheese|mozzarella|cheese|gyro|gyros|lamb|ground beef|ground lamb|burger|burgers|bacon|sausage|sausages|pork belly|ribeye|butter|ghee|coconut oil", label:"High in saturated fat (keep to your week's limits)", level:"limit",
+  why:"Your saturated fat working limit is on. Choose fish, skinless chicken or turkey, or beans more often. Cheese about 1 oz at a time, on days without red meat."}];
+function syncHeart(){
+  const want = [...HEART_WORDS.map(x=>Object.assign({}, x, {heart:true})), ...((S.eatGoals||{}).satFatG ? SATFAT_WORDS.map(x=>Object.assign({}, x, {heart:true})) : [])];
+  const cur = (S.rules.extra||[]).filter(x=>x.heart);
+  if(JSON.stringify(cur)===JSON.stringify(want)) return false;
+  S.rules.extra = want.concat((S.rules.extra||[]).filter(x=>!x.heart)); return true;
+}
 
 function syncMoldTier2(){
   if(!S.moldTier2) return false;
@@ -2389,7 +2400,7 @@ function eatCheckHtml(key){
   ];
   const short = rows.filter(r=>r[1] < r[2]);
   const have = new Set(((S.addPlan||{})[tgt]||[]).map(x=>x.id));
-  const sum = rows.map(([g,v,goal,u])=>`${ECK_NAMES[g]} ${fmtQ(v)}/${goal}${u==="g"?" g":u==="meals"?" meals":""}`).join(" · ")+` · about ${Math.round(t.protG)} g protein`;
+  const sum = rows.map(([g,v,goal,u])=>`${ECK_NAMES[g]} ${fmtQ(v)}/${goal}${u==="g"?" g":u==="meals"?" meals":""}`).join(" · ")+` · about ${Math.round(t.protG)} g protein`+(typeof ECK_EXTRA_SUM==="function"?ECK_EXTRA_SUM(key):"");
   const body = short.length ? short.map(([g,v,goal,u])=>{
     const opts = eckPantry(g, t);
     const need = goal - v;
@@ -2406,7 +2417,72 @@ function eatCheckHtml(key){
     <small class="muted">Foods with a label count by its numbers: ${ECK_PROT_G} g protein or more in what you ate counts as a protein meal, and its fiber grams are added.${t.labeled.length?` Counted from labels today: ${esc([...new Set(t.labeled)].join(", "))}.`:""}</small>
     ${t.unknown.length?`<small class="muted">Not counted (I couldn't tell what group): ${esc([...new Set(t.unknown)].join(", "))}.</small>`:""}</div></details>`;
   const open = LITE_FOLDS.has("eck");
-  return planHtml + `<details class="panel" data-litefold="eck" ${open?"open":""}><summary><b>${isTmrw?"How today looked":"How today is going"}</b><br><small class="muted" style="white-space:normal">${sum}</small></summary>${body}${eckByMealHtml(t)}${goalsHtml}</details>`;
+  return planHtml + `<details class="panel" data-litefold="eck" ${open?"open":""}><summary><b>${isTmrw?"How today looked":"How today is going"}</b><br><small class="muted" style="white-space:normal">${sum}</small></summary>${body}${typeof ECK_EXTRA==="function"?ECK_EXTRA(key):""}${eckByMealHtml(t)}${goalsHtml}</details>`;
+}
+
+const SAT_ID = { chicken:1, bison:3.5, lamb:8, steak:5, beefcheek:5, groundbeef:7, beefstew:5, elk:1.5, groundlamb:9, duck:4, beefliver:1.5, chickenliver:1,
+  sablefish:3, trout:1.5, salmon:2.5, salmoncan:1.5, sardines:1.5, cod:0.2, mackerel:3, anchovies:1, tuna:0.3,
+  m_shredded:5, m_bison:3.5, m_patties:6, m_meatballs:6, m_barbacoa:5, m_chickenstew:1.5, m_lambstew:6, soupbones:1,
+  eggs:1.6, yogurt:2.5, feta:4, mozz:4, creamcheese:6, tofu:1, edamame:0.5, walnuts:1.7, pepitas:1.7, sunflower:1.3, hemp:1, cacaonibs:4, bitterchoc:5 };
+const SAT_KIND = { bison:"red", lamb:"red", steak:"red", beefcheek:"red", groundbeef:"red", beefstew:"red", elk:"red", groundlamb:"red", beefliver:"red",
+  m_shredded:"red", m_bison:"red", m_patties:"red", m_meatballs:"red", m_barbacoa:"red", m_lambstew:"red",
+  sablefish:"fish", trout:"fish", salmon:"fish", salmoncan:"fish", sardines:"fish", cod:"fish", mackerel:"fish", anchovies:"fish", tuna:"fish",
+  feta:"cheese", mozz:"cheese", creamcheese:"cheese" };
+
+const SAT_WORDS = [
+  [/\bcream cheese\b/i, 6, "cheese"], [/\b(?:fresh )?mozzarella\b/i, 4, "cheese"], [/\bfeta\b/i, 4, "cheese"], [/\b(?:goat|parmesan|cheddar|swiss|jack)? ?cheese\b/i, 5, "cheese"],
+  [/\bgyros?(?: meat)?\b/i, 8, "red"], [/\bground (?:beef|lamb)\b|\bburgers?\b/i, 7, "red"], [/\blamb\b/i, 8, "red"], [/\b(?:bacon|sausages?|pork belly)\b/i, 6, "red"],
+  [/\bsteak\b|\bbeef\b|\bpork\b/i, 5, "red"], [/\bbison\b|\bbuffalo\b/i, 3.5, "red"], [/\belk\b|\bvenison\b/i, 1.5, "red"],
+  [/\bsalmon\b|\bmackerel\b|\bsablefish\b/i, 2.5, "fish"], [/\bsardines?\b|\btrout\b|\banchov(?:y|ies)\b/i, 1.5, "fish"], [/\btuna\b|\bcod\b|\bhalibut\b|\bshrimp\b|\bscallops?\b|\bfish\b/i, 0.5, "fish"],
+  [/\bchicken thighs?\b|\bdark meat\b|\bduck\b/i, 3, ""], [/\bchicken\b|\bturkey\b/i, 1, ""], [/\beggs?\b/i, 1.6, ""],
+  [/\bbutter\b|\bghee\b/i, 7, ""], [/\bcoconut\b/i, 10, ""], [/\byogurt\b/i, 2.5, ""], [/\bwalnuts?\b|\bpecans?\b|\bnuts\b/i, 1.7, ""]
+];
+function satLabel(it){
+  let c = []; try{ c = (JSON.parse(localStorage.getItem("pantryplanner.v1")||"{}").custom)||[]; }catch(_){}
+  const n = String(it.n||"").trim().toLowerCase(), x = c.find(x=>x.id===it.id) || c.find(x=>x.n && x.n.trim().toLowerCase()===n);
+  const v = x && x.label && x.label.satFat; return v==null || v==="" || isNaN(+v) ? null : +v;
+}
+
+function satOf(it){
+  const q = Number(it.q)||1, lab = satLabel(it);
+  if(lab!=null) return [lab*q, []];
+  if(SAT_ID[it.id]!=null) return [SAT_ID[it.id]*q, SAT_KIND[it.id] ? [SAT_KIND[it.id]] : []];
+  let txt = String(it.n||"").replace(/\b(?:[a-z]+\s+){0,2}(?:broth|stock|bouillon)\b/gi, " "), g = 0; const kinds = [];
+  for(const [re, v, k] of SAT_WORDS) if(re.test(txt)){ g += v; if(k) kinds.push(k); txt = txt.replace(new RegExp(re.source, "gi"), " "); }
+  return [g*q, kinds];
+}
+function satDay(key){
+  const ate = ((S.log[key]||{}).ate)||[], out = { g:0, red:0, fish:0, cheese:0, top:[] };
+  for(const a of ate){ const kinds = new Set();
+    for(const it of (a.items||[])){ const [g, ks] = satOf(it); out.g += g; if(g>=3) out.top.push([it.n, g]);
+      for(const k of ks){ if(k==="cheese") out.cheese += Number(it.q)||1; else kinds.add(k); } }
+    for(const k of kinds) out[k]++; }
+  return out;
+}
+function satGoals(){ const G = S.eatGoals||{}; return { sat:Number(G.satFatG)||0, red:G.weekRed??2, fish:G.weekFish??3, cheese:G.weekCheese??2 }; }
+function satWeek(key){
+  const w = { red:0, fish:0, cheese:0, cheeseRedDays:0 }, d0 = parseYmd(key);
+  for(let i=0;i<7;i++){ const k = ymd(new Date(d0.getTime()-i*864e5)), d = satDay(k); w.red += d.red; w.fish += d.fish; w.cheese += d.cheese; if(d.cheese && d.red) w.cheeseRedDays++; }
+  return w;
+}
+function ECK_EXTRA_SUM(key){ const G = satGoals(); if(!G.sat) return ""; return ` · about ${Math.round(satDay(key).g)}/${G.sat} g sat fat`; }
+function ECK_EXTRA(key){
+  const G = satGoals();
+  const sel = (k, lab, opts, v)=>`<label style="display:flex;gap:8px;align-items:center;font-weight:400">${lab}<select data-eckgoal="${k}" style="width:auto">${opts.map(o=>`<option value="${o}" ${o===v?"selected":""}>${o===0&&k==="satFatG"?"Off":o}</option>`).join("")}</select></label>`;
+  const setHtml = `<details><summary><small>Saturated fat and the week's mix: change</small></summary><div class="stack" style="gap:6px">
+    ${sel("satFatG","Saturated fat a day (g)",[0,8,10,12,13,15,18,20],G.sat)}
+    ${sel("weekRed","Red meat meals a week, at most",[0,1,2,3,4,5,7],G.red)}
+    ${sel("weekFish","Fish meals a week, at least",[0,1,2,3,4,5,7],G.fish)}
+    ${sel("weekCheese","Cheese servings a week, at most",[0,1,2,3,4,5,7],G.cheese)}
+    <small class="muted">Your working numbers until your provider gives you one. Grams are estimates per serving (4 oz meat or fish, 1 oz cheese, 2 tbsp cream cheese) from USDA FoodData Central, and a label's saturated fat wins. Oils aren't counted.</small></div></details>`;
+  if(!G.sat) return `<div style="margin-top:8px">${setHtml}</div>`;
+  const d = satDay(key), w = satWeek(key), over = d.g > G.sat;
+  const line = (lab, v, goal, max)=>`${lab} ${v} of ${goal}${max ? (v>goal?" (over)":" at most") : (v>=goal?" ✓":"")}`;
+  const top = d.top.sort((a,b)=>b[1]-a[1]).slice(0,3).map(([n,g])=>`${esc(n)} about ${Math.round(g)} g`).join(", ");
+  return `<div class="stack" style="gap:4px;margin-top:8px"><b>Saturated fat: about ${Math.round(d.g)} of ${G.sat} g${over?" (over)":""}</b>
+    ${top?`<small class="muted">Most from: ${top}.${over?" Fish, skinless chicken or beans next time keep it lower.":""}</small>`:""}
+    <small class="muted">Last 7 days: ${line("red meat meals", w.red, G.red, true)} · ${line("fish meals", w.fish, G.fish, false)} · ${line("cheese", w.cheese, G.cheese, true)}${w.cheeseRedDays?` · cheese and red meat on the same day ${w.cheeseRedDays} time${w.cheeseRedDays>1?"s":""}`:""}</small>
+    ${setHtml}</div>`;
 }
 function eckClick(t){
   const key = t.dataset.day || ymd(new Date());
@@ -2423,7 +2499,7 @@ function eckClick(t){
 function eckChange(t){
   if(t.dataset.eckgrain){ S.eatGoals = Object.assign({}, S.eatGoals||{}, {grainsDinner: t.checked?1:0}); save(); render(); return true; }
   if(!t.dataset.eckgoal) return false;
-  S.eatGoals = Object.assign({}, S.eatGoals||{}, {[t.dataset.eckgoal]: Number(t.value)}); save(); render(); return true;
+  S.eatGoals = Object.assign({}, S.eatGoals||{}, {[t.dataset.eckgoal]: Number(t.value)}); syncHeart(); save(); render(); return true;
 }
 
 function eckSync(key){
@@ -2651,9 +2727,12 @@ function applyUpdate(u){
   for(const v of (u.addVisits||[])) if(v.id && !(S.visits||[]).some(y=>y.id===v.id)){ (S.visits=S.visits||[]).push(v); n++; }
   for(const x of (u.addTodo||[])) if(x.id && !(S.todo||[]).some(y=>y.id===x.id)){ (S.todo=S.todo||[]).push(x); n++; }
   for(const x of (u.addLabs||[])) if(x.id && x.name && x.date && !(S.labs||[]).some(y=>y.id===x.id || (y.name.toLowerCase()===x.name.toLowerCase() && y.date===x.date))){ (S.labs=S.labs||[]).push(x); n++; }
+  if(u.eatGoals && typeof u.eatGoals==="object"){ S.eatGoals = Object.assign({}, S.eatGoals||{}, u.eatGoals); n++; }
+  for(const [id,c] of Object.entries(u.labs||{})){ const x = (S.labs||[]).find(y=>y.id===id); if(x && c.note && !(x.note||"").includes(c.note)){ x.note = ((x.note||"")+" "+c.note).trim(); n++; } }
   for(const x of (u.addRules||[])) if(x.word && !((S.rules.extra||[]).some(y=>y.word===x.word))){ (S.rules.extra=S.rules.extra||[]).push(x); n++; }
   const hq = new Set((S.doctor||[]).map(q=>q.id));
   for(const q of (u.addDoctor||[])) if(!hq.has(q.id)){ (S.doctor=S.doctor||[]).push(Object.assign({answer:"", added:ymd(new Date())}, q)); n++; }
+  syncHeart();
   if(u.id) S.updatesApplied[u.id] = ymd(new Date());
   save(); render(); toast((u.title||"Update")+": "+n+" change"+(n===1?"":"s"));
 }
@@ -3349,7 +3428,7 @@ function docText(){
 }
 
 function render(){
-  if(syncMoldTier2() | pfEnsure() | moldStrict()) save(); pfRefresh();
+  if(syncMoldTier2() | pfEnsure() | moldStrict() | syncHeart()) save(); pfRefresh();
   const navTab = TAB==="today"||TAB==="quick"||TAB==="lite"||TAB==="tomorrow" ? TAB : "more";
   document.querySelectorAll("nav.tabs button").forEach(b=>b.setAttribute("aria-selected", b.dataset.tab===navTab));
   document.querySelectorAll(".dh-bar a").forEach(a=>{ const h=a.getAttribute("href"), on = h==="index.html#more" ? navTab==="more" : h==="index.html#today" && navTab!=="more"; if(on) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current"); });
