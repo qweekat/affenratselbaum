@@ -171,13 +171,14 @@ table.rep th{color:var(--muted);font-weight:700}
 "use strict";
 const LS_KEY = "dh-me-v1";
 
-const APP_VERSION = "1.86.0";
+const APP_VERSION = "1.86.1";
 
 var ECK_MY_FOODS = [
   { re:/(?=.*\bsquash\b)(?=.*\bmini\b).*\bmuffins?\b/i, protein:3.3, fiber:2, veg:0.1, src:"from your recipe, 40 minis a batch" },
   { re:/(?=.*\bsquash\b).*\bmuffins?\b/i, protein:6.5, fiber:4, veg:0.2, src:"from your recipe, 20 medium a batch" }
 ];
 const CHANGES = [
+  {v:"1.86.1", date:"2026-12-25", items:["The saturated fat tips no longer suggest turkey. Turkey stays on your avoid list.","The keep-small marks for fatty foods come after your own rules, so a food you marked avoid (pork, bacon, butter) stays avoid."]},
   {v:"1.86.0", date:"2026-12-24", items:["How today is going can show saturated fat: about how many grams today against a daily limit you set (off until you set one), which foods gave the most, and your last 7 days of red meat meals, fish meals and cheese against your week's limits. Change them under \"Saturated fat and the week's mix\".","While that limit is on, the fattiest foods (cheese, lamb, gyro, ground beef and similar) are marked keep-small in the meal checker and pantry.","Red yeast rice is marked avoid: it is grown on mold.","Pantry labels have a Saturated fat line, and a label's number wins.","Update files can set your eating goals and add a note to a lab result."]},
   {v:"1.85.4", date:"2026-12-23", items:["A new supplement or routine step starts with an empty name box, with \"New supplement\" shown only as grey hint text, so there is nothing to delete first."]},
   {v:"1.85.3", date:"2026-12-23", items:["Tapping Add a supplement or Add a routine step no longer puts a blank \"New supplement\" on your daily list. It shows up there once you type a name or dose. A blank one already on your list is set to Not taking now, and you can remove it in Supplements & routine."]},
@@ -1017,13 +1018,13 @@ const MOLD_T2_OK = [{word:"walnuts in the shell|walnuts in shell|in-shell walnut
 const MOLD_T2_Q = "On Break the Mold Tier 2, is a squeeze of lime juice for flavor OK, or is it out with all fruit?";
 
 const HEART_WORDS = [{word:"red yeast rice|red yeast|monascus", label:"Red yeast rice (grown on mold)", level:"avoid", why:"Made by growing a mold (Monascus) on rice, and it can carry a mold toxin. Out on Break the Mold."}];
-const SATFAT_WORDS = [{word:"cream cheese|mozzarella|cheese|gyro|gyros|lamb|ground beef|ground lamb|burger|burgers|bacon|sausage|sausages|pork belly|ribeye|butter|ghee|coconut oil", label:"High in saturated fat (keep to your week's limits)", level:"limit",
-  why:"Your saturated fat working limit is on. Choose fish, skinless chicken or turkey, or beans more often. Cheese about 1 oz at a time, on days without red meat."}];
+const SATFAT_WORDS = [{word:"cream cheese|mozzarella|feta|gyro|gyros|gyro meat|lamb|ground beef|ground lamb|burger|burgers|ribeye", label:"High in saturated fat (keep to your week's limits)", level:"limit",
+  why:"Your saturated fat working limit is on. Choose fish, skinless chicken, or beans more often. Cheese about 1 oz at a time, on days without red meat."}];
 function syncHeart(){
   const want = [...HEART_WORDS.map(x=>Object.assign({}, x, {heart:true})), ...((S.eatGoals||{}).satFatG ? SATFAT_WORDS.map(x=>Object.assign({}, x, {heart:true})) : [])];
   const cur = (S.rules.extra||[]).filter(x=>x.heart);
   if(JSON.stringify(cur)===JSON.stringify(want)) return false;
-  S.rules.extra = want.concat((S.rules.extra||[]).filter(x=>!x.heart)); return true;
+  S.rules.extra = (S.rules.extra||[]).filter(x=>!x.heart).concat(want); return true;
 }
 
 function syncMoldTier2(){
@@ -2434,7 +2435,7 @@ const SAT_WORDS = [
   [/\bgyros?(?: meat)?\b/i, 8, "red"], [/\bground (?:beef|lamb)\b|\bburgers?\b/i, 7, "red"], [/\blamb\b/i, 8, "red"], [/\b(?:bacon|sausages?|pork belly)\b/i, 6, "red"],
   [/\bsteak\b|\bbeef\b|\bpork\b/i, 5, "red"], [/\bbison\b|\bbuffalo\b/i, 3.5, "red"], [/\belk\b|\bvenison\b/i, 1.5, "red"],
   [/\bsalmon\b|\bmackerel\b|\bsablefish\b/i, 2.5, "fish"], [/\bsardines?\b|\btrout\b|\banchov(?:y|ies)\b/i, 1.5, "fish"], [/\btuna\b|\bcod\b|\bhalibut\b|\bshrimp\b|\bscallops?\b|\bfish\b/i, 0.5, "fish"],
-  [/\bchicken thighs?\b|\bdark meat\b|\bduck\b/i, 3, ""], [/\bchicken\b|\bturkey\b/i, 1, ""], [/\beggs?\b/i, 1.6, ""],
+  [/\bchicken thighs?\b|\bdark meat\b|\bduck\b/i, 3, ""], [/\bchicken\b/i, 1, ""], [/\beggs?\b/i, 1.6, ""],
   [/\bbutter\b|\bghee\b/i, 7, ""], [/\bcoconut\b/i, 10, ""], [/\byogurt\b/i, 2.5, ""], [/\bwalnuts?\b|\bpecans?\b|\bnuts\b/i, 1.7, ""]
 ];
 function satLabel(it){
