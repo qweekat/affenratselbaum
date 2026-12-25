@@ -392,7 +392,9 @@ async function readLabelOnPhone(blob, el){
   const userPat = w => String(w || '').split('|').map(x => x.trim()).filter(Boolean).map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+')).join('|');
   const userRule = (level, x) => { const p = userPat(x && x.word); return p ? { level, re: new RegExp('(?<![\\p{L}\\p{N}])(?:' + p + ')(?![\\p{L}\\p{N}])', 'giu'), label: x.label || x.word, why: x.why || 'From your rules.' } : null; };
   const USER_OK = ((USER_RULES && USER_RULES.ok) || []).map(x => userRule('ok', x)).filter(Boolean);
-  const USER_EXTRA = ((USER_RULES && USER_RULES.extra) || []).filter(x => x && ['avoid', 'limit', 'ask', 'note'].includes(x.level)).map(x => userRule(x.level, x)).filter(Boolean);
+  // Your own rules come first, then lists of any kind (diagnosis lists, diet tiers, flare-up and other lists), so a list never overrides a rule you set.
+  const LIST_TAG = x => !!(x.diag || x.tier2 || x.flare || x.heart || x.bt || x.list);
+  const USER_EXTRA = ((USER_RULES && USER_RULES.extra) || []).filter(x => x && ['avoid', 'limit', 'ask', 'note'].includes(x.level)).sort((x, y) => LIST_TAG(x) - LIST_TAG(y)).map(x => userRule(x.level, x)).filter(Boolean);
   const spacingText = R.spacingMin % 60 === 0 ? `${R.spacingMin / 60} hour${R.spacingMin === 60 ? '' : 's'}` : `${R.spacingMin} minutes`;
   const RULES_SOURCE = USER_RULES ? 'Using your rules from all systems you.' : 'Using built-in rules.';
   const BUILTIN_RULES = [

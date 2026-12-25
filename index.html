@@ -171,13 +171,14 @@ table.rep th{color:var(--muted);font-weight:700}
 "use strict";
 const LS_KEY = "dh-me-v1";
 
-const APP_VERSION = "1.86.1";
+const APP_VERSION = "1.86.2";
 
 var ECK_MY_FOODS = [
   { re:/(?=.*\bsquash\b)(?=.*\bmini\b).*\bmuffins?\b/i, protein:3.3, fiber:2, veg:0.1, src:"from your recipe, 40 minis a batch" },
   { re:/(?=.*\bsquash\b).*\bmuffins?\b/i, protein:6.5, fiber:4, veg:0.2, src:"from your recipe, 20 medium a batch" }
 ];
 const CHANGES = [
+  {v:"1.86.2", date:"2026-12-25", items:["Your own food rules always come before lists of any kind (Tier 2, flare-up mode, the saturated fat list) in the meal checker and pantry, so a list never overrides a rule you set."]},
   {v:"1.86.1", date:"2026-12-25", items:["The saturated fat tips no longer suggest turkey. Turkey stays on your avoid list.","The keep-small marks for fatty foods come after your own rules, so a food you marked avoid (pork, bacon, butter) stays avoid."]},
   {v:"1.86.0", date:"2026-12-24", items:["How today is going can show saturated fat: about how many grams today against a daily limit you set (off until you set one), which foods gave the most, and your last 7 days of red meat meals, fish meals and cheese against your week's limits. Change them under \"Saturated fat and the week's mix\".","While that limit is on, the fattiest foods (cheese, lamb, gyro, ground beef and similar) are marked keep-small in the meal checker and pantry.","Red yeast rice is marked avoid: it is grown on mold.","Pantry labels have a Saturated fat line, and a label's number wins.","Update files can set your eating goals and add a note to a lab result."]},
   {v:"1.85.4", date:"2026-12-23", items:["A new supplement or routine step starts with an empty name box, with \"New supplement\" shown only as grey hint text, so there is nothing to delete first."]},
