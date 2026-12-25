@@ -171,13 +171,14 @@ table.rep th{color:var(--muted);font-weight:700}
 "use strict";
 const LS_KEY = "dh-me-v1";
 
-const APP_VERSION = "1.86.3";
+const APP_VERSION = "1.86.4";
 
 var ECK_MY_FOODS = [
   { re:/(?=.*\bsquash\b)(?=.*\bmini\b).*\bmuffins?\b/i, protein:3.3, fiber:2, veg:0.1, src:"from your recipe, 40 minis a batch" },
   { re:/(?=.*\bsquash\b).*\bmuffins?\b/i, protein:6.5, fiber:4, veg:0.2, src:"from your recipe, 20 medium a batch" }
 ];
 const CHANGES = [
+  {v:"1.86.4", date:"2026-12-25", items:["Pre-ground black pepper is marked avoid in the meal checker and pantry. Whole peppercorns you grind fresh are fine.","Whole olives are marked avoid. Olive oil is still fine."]},
   {v:"1.86.3", date:"2026-12-25", items:["Pantry label details have a new optional line, Vegetable servings in one, for homemade food. How today is going counts it by your number."]},
   {v:"1.86.2", date:"2026-12-25", items:["Your own food rules always come before lists of any kind (Tier 2, flare-up mode, the saturated fat list) in the meal checker and pantry, so a list never overrides a rule you set."]},
   {v:"1.86.1", date:"2026-12-25", items:["The saturated fat tips no longer suggest turkey. Turkey stays on your avoid list.","The keep-small marks for fatty foods come after your own rules, so a food you marked avoid (pork, bacon, butter) stays avoid."]},
