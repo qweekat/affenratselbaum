@@ -1968,7 +1968,8 @@ var HH = (function(){
   // ---------- Nutrition label photo (only when served by all systems you, which reads the photo offline) ----------
   const LABEL_FIELDS = [['serving', 'Serving size', 'text'], ['servings', 'Servings per container', 'text'], ['calories', 'Calories', 'num'],
     ['carbs', 'Total carbs (g)', 'num'], ['fiber', 'Fiber (g)', 'num'], ['sugar', 'Total sugars (g)', 'num'], ['addedSugar', 'Added sugars (g)', 'num'],
-    ['protein', 'Protein (g)', 'num'], ['fat', 'Fat (g)', 'num'], ['satFat', 'Saturated fat (g)', 'num'], ['sodium', 'Sodium (mg)', 'num']];
+    ['protein', 'Protein (g)', 'num'], ['fat', 'Fat (g)', 'num'], ['satFat', 'Saturated fat (g)', 'num'], ['sodium', 'Sodium (mg)', 'num'],
+    ['veg', 'Vegetable servings in one (for homemade food, optional)', 'num']];
   let label = null;
   const served = location.protocol.startsWith('http');
   // On a phone, offer the camera directly and call the other button "a saved photo".
