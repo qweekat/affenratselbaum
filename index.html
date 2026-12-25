@@ -171,13 +171,14 @@ table.rep th{color:var(--muted);font-weight:700}
 "use strict";
 const LS_KEY = "dh-me-v1";
 
-const APP_VERSION = "1.87.0";
+const APP_VERSION = "1.88.0";
 
 var ECK_MY_FOODS = [
   { re:/(?=.*\bsquash\b)(?=.*\bmini\b).*\bmuffins?\b/i, protein:3.3, fiber:2, veg:0.1, src:"from your recipe, 40 minis a batch" },
   { re:/(?=.*\bsquash\b).*\bmuffins?\b/i, protein:6.5, fiber:4, veg:0.2, src:"from your recipe, 20 medium a batch" }
 ];
 const CHANGES = [
+  {v:"1.88.0", date:"2026-12-25", items:["Sardines are gone from your meals, ideas and shopping list. Sunday lunch now uses a lunch you plan more often.","Any suggested meal or food now has an \"I don't eat this\" button (an ✕ on food ideas). One tap and it's never suggested again. It just goes away, with no warning.","Changed your mind? \"Bring back\" is at the bottom of Meals & freezer, under Change the goals in How today is going, and on the pantry's Meals page.","Food ideas in How today is going show at most 3 at a time, and the foods you log most come first."]},
   {v:"1.87.0", date:"2026-12-25", items:["Your blood type O list is on, after your own rules. Foods it says to avoid are flagged, including cream cheese, goat cheese, blackberries, strawberries, cinnamon and vanilla.","Foods it says to eat only a few times a month, or rarely, are marked keep-small. That covers yogurt (once a week at most), eggs, butter, mozzarella and feta, chickpeas, black beans and most other beans, tofu, oats and most grains. Bolita beans aren't limited.","Your mold, blood sugar and saturated fat rules all stay on too. You can turn the list off under My rules, in Blood type O list.","Your two chickpea lunches in the week plan are now salmon and chicken bowls, and the lamb stew is made with bolita beans."]},
   {v:"1.86.5", date:"2026-12-25", items:["Bean, nut and seed limits now only apply while flare-up mode is on. Outside a flare, the meal checker and pantry no longer cap beans, nuts and seeds, or flag beans and seeds without protein.","Plain chocolate is no longer flagged outside a flare-up. Sweetened chocolate is still avoid (mold diet), and bitter chocolate is still fine.","Mold rules, turkey and your other food rules stay on all the time."]},
   {v:"1.86.4", date:"2026-12-25", items:["Pre-ground black pepper is marked avoid in the meal checker and pantry. Whole peppercorns you grind fresh are fine.","Whole olives are marked avoid. Olive oil is still fine."]},
@@ -796,7 +797,7 @@ const PENDING_NOTE = "Spacing not confirmed yet";
 
 const BKF_PULL = "4 oz shredded chicken for breakfast, if not using patties (patties go into the pan frozen)";
 const RECIPES = {
-  b_usual:{t:"b", n:"Your usual breakfast", d:"Cucumber with lime and salt, 3 to 4 oz meat (2 sage bison patties or shredded chicken; canned salmon or sardines any day), snap peas or more cucumber to dip in 1 tbsp cream cheese (Pacha waits until after the mold diet).", pull:[BKF_PULL]},
+  b_usual:{t:"b", n:"Your usual breakfast", d:"Cucumber with lime and salt, 3 to 4 oz meat (2 sage bison patties or shredded chicken; canned salmon any day), snap peas or more cucumber to dip in 1 tbsp cream cheese (Pacha waits until after the mold diet).", pull:[BKF_PULL]},
   l_salmon:{t:"l", n:"Salmon snap pea bowl", d:"Canned salmon over quinoa with snap peas, artichoke hearts, cilantro, lime, 1 tsp sesame oil.", pull:["1/2 cup quinoa (lunch)"]},
   l_thermos:{t:"l", n:"Leftover stew in a thermos", d:"A bowl of last night's stew, reheated.", pull:[], night:"Set aside one bowl of tonight's stew for tomorrow's thermos lunch"},
   l_chicken:{t:"l", n:"Chicken, quinoa and artichoke bowl", d:"Shredded chicken, quinoa, artichoke hearts, lime.", pull:["Shredded chicken (lunch)","1/2 cup quinoa (lunch)"]},
@@ -971,7 +972,15 @@ const MISS_FIELDS = [["after","Counts as missed after","minutes past its time","
 
 let OV_OPEN = null, EDIT_ITEM = null; 
 function dayOver(d){ return ((S.dayOver||{})[ymd(d)])||{}; }
-function idsFor(d){ const ov = dayOver(d); return Object.assign({}, ((S.week[d.getDay()]||{}).ids)||{}, pfIds(d), ov.ids||{}, Object.fromEntries(Object.keys(ov.text||{}).filter(k=>ov.text[k]).map(k=>[k,"__text"]))); }
+
+function noEatAll(){ const o = Object.assign({}, S.noEat||{}); try{ Object.assign(o, (JSON.parse(localStorage.getItem("pantryplanner.v1")||"{}").noEat)||{}); }catch(_){} return o; }
+function noEatAlt(k, id){
+  const NE = noEatAll(); if(!id || !NE[id]) return id;
+  const n = {}; for(const w of Object.values(S.week||{})){ const x = ((w||{}).ids||{})[k]; if(x && !NE[x]) n[x] = (n[x]||0)+1; }
+  const best = Object.keys(n).sort((a,b)=>n[b]-n[a])[0]; if(best) return best;
+  const any = Object.keys(RECIPES).find(r=>RECIPES[r].t===k && !NE[r]); return any || "";
+}
+function idsFor(d){ const ov = dayOver(d), wk = Object.assign({}, ((S.week[d.getDay()]||{}).ids)||{}); const pf = Object.assign({}, pfIds(d)); for(const k of Object.keys(wk)) wk[k] = noEatAlt(k, wk[k]); for(const k of Object.keys(pf)) if(noEatAll()[pf[k]]) delete pf[k]; return Object.assign({}, wk, pf, ov.ids||{}, Object.fromEntries(Object.keys(ov.text||{}).filter(k=>ov.text[k]).map(k=>[k,"__text"]))); }
 function defaultClock(){ return {on:true, wake:"09:00", bed:"22:00", easeUntil:"2026-10-28"}; }
 function dayTimes(d){
   const C = S.clock||{}, T = Object.assign({}, S.times), ov = dayOver(d);
@@ -1048,6 +1057,8 @@ const BT_O_RULES = [
       ["herbs", "avoid", "Some herbal teas and herbs: alfalfa, burdock, echinacea, goldenseal, milk thistle, red clover, senna, St John's wort, yellow dock and others", "alfalfa tea|blue cohosh|burdock|chaparral|chrysanthemum|coltsfoot|comfrey|corn silk|echinacea|gentian|goldenseal|guggul|milk thistle|red clover|sassafras|senna|shepherd's purse|strawberry leaf|st\\.? john's wort|yellow dock"],
 ];
 const BT_O_WHY = "On your blood type O list.";
+
+function noEatSeed(){ if(S.noEatSeeded) return false; S.noEatSeeded = 1; S.noEat = Object.assign({sardines:"Sardines", l_sardine:"Sardines with cucumber and toast"}, S.noEat||{}); return true; }
 function syncBT(){
   const want = S.btOff ? [] : BT_O_RULES.map(([k, level, label, pat, why])=>{ const short = label.replace(/:.*$| \(.*$/,""); return {word: short.toLowerCase(), pat, level, label: short, why: why ? why.replace("%T","O").replace(/ Studies haven't.*$/,"") : BT_O_WHY, bt:"O", dkey:k}; });
   const cur = (S.rules.extra||[]).filter(x=>x.bt);
@@ -1531,14 +1542,14 @@ function itemsFor(d, plain){
   const r = k=> ids[k]==="__text" ? {n:(ovt[k]||"").trim()||"something else (type it in)", d:"", you:"", his:""} : recipe(ids[k]);
   if(S.on.meals){
     const b=r("b"), l=r("l"), dn=r("d");
-    if(b) add({id:"meal:b", time:parseTime(T.breakfast), kind:"meal", title:"Breakfast: "+b.n, detail:b.d});
-    if(l) add({id:"meal:l", time:parseTime(T.lunch), kind:"meal", title:"Lunch: "+l.n, detail:[ymd(d)>=ymd(new Date())?pfNote(ids.l):"", l.d,"Start with a few bites of vegetables (or cucumber with lime) before the rest. In a mixed bowl, eat some veggies off the top first; if that's not practical, a mixed bowl is fine."].filter(Boolean).join(" ")});
-    if(dn) add({id:"meal:d", time:parseTime(T.dinner), kind:"meal", title:"Dinner: "+dn.n, detail:[ymd(d)>=ymd(new Date())?pfNote(ids.d):"", flareOn(d)&&FLARE_NOTE[ids.d]?"Flare-up: "+FLARE_NOTE[ids.d]+".":"", "Start with a few bites of vegetables (or cucumber with lime) before the rest. In a mixed bowl, eat some veggies off the top first; if that's not practical, a mixed bowl is fine.", dn.you?"You add: "+dn.you+".":"", dn.his?"He adds: "+dn.his+".":"", householdNote(dn.n+" "+(dn.d||"")), wk.note||""].filter(Boolean).join(" ")});
+    if(b) add({id:"meal:b", rid:ids.b, time:parseTime(T.breakfast), kind:"meal", title:"Breakfast: "+b.n, detail:b.d});
+    if(l) add({id:"meal:l", rid:ids.l, time:parseTime(T.lunch), kind:"meal", title:"Lunch: "+l.n, detail:[ymd(d)>=ymd(new Date())?pfNote(ids.l):"", l.d,"Start with a few bites of vegetables (or cucumber with lime) before the rest. In a mixed bowl, eat some veggies off the top first; if that's not practical, a mixed bowl is fine."].filter(Boolean).join(" ")});
+    if(dn) add({id:"meal:d", rid:ids.d, time:parseTime(T.dinner), kind:"meal", title:"Dinner: "+dn.n, detail:[ymd(d)>=ymd(new Date())?pfNote(ids.d):"", flareOn(d)&&FLARE_NOTE[ids.d]?"Flare-up: "+FLARE_NOTE[ids.d]+".":"", "Start with a few bites of vegetables (or cucumber with lime) before the rest. In a mixed bowl, eat some veggies off the top first; if that's not practical, a mixed bowl is fine.", dn.you?"You add: "+dn.you+".":"", dn.his?"He adds: "+dn.his+".":"", householdNote(dn.n+" "+(dn.d||"")), wk.note||""].filter(Boolean).join(" ")});
   }
-  if(S.on.snack && r("s")) add({id:"snack", time:parseTime(T.snack), kind:"habit", title:"Snack: "+r("s").n, detail:[r("s").d,"Have a little protein with any fruit."].filter(Boolean).join(" ")});
+  if(S.on.snack && r("s")) add({id:"snack", rid:ids.s, time:parseTime(T.snack), kind:"habit", title:"Snack: "+r("s").n, detail:[r("s").d,"Have a little protein with any fruit."].filter(Boolean).join(" ")});
   if(S.on.walk) for(const [k,lbl] of [["breakfast","your first meal"],["lunch","lunch"],["dinner","dinner"]]) if(parseTime(T[k])) add({id:k==="dinner"?"walk":"walk:"+k, time:fromMins(mins(parseTime(T[k]))+Number(T.walkAfter||30)), kind:"habit", title:"10-minute walk after "+lbl, detail:"As your energy allows. It helps your blood sugar after a meal."});
   if(S.on.feel!==false) add({id:"feel", time:T.bed ? fromMins(mins(T.bed)-30) : "21:30", kind:"feel", title:"How did today feel?", detail:"One tap is enough. Add more if you want."});
-  if(S.on.treat && r("e")) add({id:"treat", time:parseTime(T.treat), kind:"habit", title:"Evening treat: "+r("e").n, detail:r("e").d});
+  if(S.on.treat && r("e")) add({id:"treat", rid:ids.e, time:parseTime(T.treat), kind:"habit", title:"Evening treat: "+r("e").n, detail:r("e").d});
   if(S.on.water) parseTimes(T.water).forEach(t=>add({id:"water:"+t, time:t, kind:"water", title:"Glass of water", detail:"Goal "+S.waterGoal+" oz today. Altitude and psyllium both need it."}));
   if(S.on.routine!==false) for(const r of (S.routine||[])){
     if(!r.active || !dueOn(r,d) || r.id==="bm") continue; // bowel movements have their own section (bmHtml)
@@ -1929,7 +1940,7 @@ function renderDay(offset){
       </div>`:""}
       ${it.kind==="feel"&&offset<=0?feelHtml(key, lg):""}
       ${it.list?`<ul class="detail">${it.list.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}
-      ${ed?"":`<button class="linkbtn" data-iedit="${esc(it.id)}" data-day="${key}" style="margin-right:14px">Change</button>`}${offset===0&&!done&&!ms&&!it.skip&&missable(it)?`<button class="linkbtn" data-miss="${esc(it.id)}" data-day="${key}" style="margin-right:14px">Missed it</button>`:""}${it.kind==="supp"||it.kind==="routine"||it.kind==="meal"?`<button class="linkbtn" data-noteabout="${esc(it.kind==="meal"?it.title.replace(/^[^:]+: /,""):it.title)}">Add a note</button>`:""}</div></li>`;
+      ${ed?"":`<button class="linkbtn" data-iedit="${esc(it.id)}" data-day="${key}" style="margin-right:14px">Change</button>`}${offset===0&&!done&&!ms&&!it.skip&&missable(it)?`<button class="linkbtn" data-miss="${esc(it.id)}" data-day="${key}" style="margin-right:14px">Missed it</button>`:""}${it.kind==="supp"||it.kind==="routine"||it.kind==="meal"?`<button class="linkbtn" data-noteabout="${esc(it.kind==="meal"?it.title.replace(/^[^:]+: /,""):it.title)}">Add a note</button>`:""}${it.rid&&it.rid!=="__text"&&!done&&recipe(it.rid)?`<button class="linkbtn" data-noeatmeal="${esc(it.rid)}" style="margin-left:14px">I don't eat this</button>`:""}</div></li>`;
   }
   h += `</ol></section>`;
   if(offset<=0) h += bmHtml(key, lg) + prnHtml(key, lg);
@@ -2401,15 +2412,20 @@ function eckByMealHtml(t){
     <small class="muted">Grams are estimates for one serving (3 oz meat or fish, 1 egg, ½ cup beans), from USDA FoodData Central. A food's label wins.</small></div></details>`;
 }
 
+function eckNoEat(){ const o = Object.assign({}, S.noEat||{}); try{ Object.assign(o, (JSON.parse(localStorage.getItem("pantryplanner.v1")||"{}").noEat)||{}); }catch(_){} return o; }
+
+function eckUsed(){ const u = {}, from = ymd(new Date(Date.now()-30*864e5)); for(const [k,l] of Object.entries(S.log||{})) if(k>=from) for(const a of ((l||{}).ate||[])) for(const it of (a.items||[])) if(it.id) u[it.id] = (u[it.id]||0)+1; return u; }
+
 function eckPantry(g, t){
+  const NE = eckNoEat(), U = eckUsed(), byUse = (a,b)=>(U[b.id]||0)-(U[a.id]||0);
   let bad = []; try{ bad = (JSON.parse(localStorage.getItem("pantryplanner.ready")||"{}").bad)||[]; }catch(_){}
-  const ok = pantryList().filter(p=>p.have && !p.mine && !bad.includes(p.id) && !t.ids.has(p.id) && ![...t.words].some(w=>new RegExp("\\b"+w+"(?:es|s)?\\b","i").test(p.n)));
-  if(g==="fib") return ok.map(p=>Object.assign({}, p, {fg:eckFiberOf(p)})).filter(p=>p.fg>=2).sort((a,b)=>b.fg-a.fg).slice(0, 6);
+  const ok = pantryList().filter(p=>p.have && !p.mine && !NE[p.id] && !bad.includes(p.id) && !t.ids.has(p.id) && ![...t.words].some(w=>new RegExp("\\b"+w+"(?:es|s)?\\b","i").test(p.n)));
+  if(g==="fib") return ok.map(p=>Object.assign({}, p, {fg:eckFiberOf(p)})).filter(p=>p.fg>=2).sort((a,b)=>byUse(a,b) || b.fg-a.fg).slice(0, 3);
   if(g==="prot"){
     const rank = p=>/\b(canned|cooked|leftovers?|smoked|jerky)\b|^(eggs|tuna|sardines|salmoncan|anchovies|yogurt|m_)/i.test(p.id+" "+p.n) ? 0 : (ECK_PROT_ID[p.id]||0)>=15 || /\b(meat|chicken|beef|bison|lamb|fish|turkey|elk)\b/i.test(p.n) ? 1 : 2;
-    return ok.filter(p=>eckGroups(p).includes(g) && !/\b(dried|dry|flour)\b/i.test(p.n) && !/^(driedbeans|cranberrybeans|adzuki|chickpeaflour)$/.test(p.id)).sort((a,b)=>rank(a)-rank(b)).slice(0, 5);
+    return ok.filter(p=>eckGroups(p).includes(g) && !/\b(dried|dry|flour)\b/i.test(p.n) && !/^(driedbeans|cranberrybeans|adzuki|chickpeaflour)$/.test(p.id)).sort((a,b)=>byUse(a,b) || rank(a)-rank(b)).slice(0, 3);
   }
-  return ok.filter(p=>eckGroups(p).includes(g)).slice(0, 5);
+  return ok.filter(p=>eckGroups(p).includes(g)).sort(byUse).slice(0, 3);
 }
 
 function eckSlot(id, g, t, n){
@@ -2444,7 +2460,7 @@ function eatCheckHtml(key){
     const need = goal - v;
     return `<div class="stack" style="gap:4px;margin-top:8px"><b>${esc(ECK_NAMES[g])}: ${fmtQ(v)} of ${goal} ${u}</b>
       <small class="muted">${g==="prot" ? `Add protein to ${need===1?"one more meal or snack":need+" more meals or snacks"}${(m=>m.length?`, such as ${m.map(x=>ECK_SLOTN[x]).join(" or ")}`:"")(["l","d"].filter(m=>!t.protMeals.has(m)&&!t.meals.has(m)))}.` : u==="g" ? `About ${need} g to go.` : `About ${fmtQ(need)} more ${need===1?"serving":"servings"}.`} ${opts.length ? `Tap to add ${isTmrw?"to tomorrow":"later today"}:` : "Nothing for this is ticked in your pantry yet."}</small>
-      ${opts.length?`<div class="chips" style="gap:8px">${opts.map(p=>{ let m = eckSlot(p.id, g, t, p.n); if(!isTmrw && m && t.meals.has(m)) m = ["l","d"].find(x=>!t.meals.has(x)) || ""; return `<button class="btn ${have.has(p.id)?"":"ghost"}" data-eckadd="${esc(p.id)}" data-eckm="${m}" data-day="${key}">${have.has(p.id)?"✓ ":""}${esc(p.n)} <small style="opacity:.75;font-weight:400">${p.fg?`about ${Math.round(p.fg)} g, `:""}${esc(ECK_SLOTN[m])}</small></button>`; }).join("")}</div>`:""}</div>`;
+      ${opts.length?`<div class="chips" style="gap:8px">${opts.map(p=>{ let m = eckSlot(p.id, g, t, p.n); if(!isTmrw && m && t.meals.has(m)) m = ["l","d"].find(x=>!t.meals.has(x)) || ""; return `<button class="btn ${have.has(p.id)?"":"ghost"}" data-eckadd="${esc(p.id)}" data-eckm="${m}" data-day="${key}">${have.has(p.id)?"✓ ":""}${esc(p.n)} <small style="opacity:.75;font-weight:400">${p.fg?`about ${Math.round(p.fg)} g, `:""}${esc(ECK_SLOTN[m])}</small></button><button class="linkbtn" data-ecknoeat="${esc(p.id)}" data-day="${key}" aria-label="I don't eat ${esc(p.n)}" title="I don't eat this">✕</button>`; }).join("")}</div>`:""}</div>`;
   }).join("") : `<p>All three goals met. Nice work.</p>`;
   const fibOpts = [0, 15, 20, 25, 30, 35, 40, 45, 50], rampG = typeof fiberInfo==="function" ? parseInt(fiberInfo(parseYmd(key)).target)||0 : 0;
   const goalsHtml = `<details style="margin-top:8px"><summary><small>Change the goals</small></summary><div class="stack" style="gap:6px">
@@ -2452,6 +2468,7 @@ function eatCheckHtml(key){
     <label style="display:flex;gap:8px;align-items:center;font-weight:400">Fiber a day<select data-eckgoal="fiberG" style="width:auto">${fibOpts.map(v=>`<option value="${v}" ${v===(G.fiberG||0)?"selected":""}>${v ? v+" g" : rampG ? `Follow my fiber ramp (${rampG} g)` : "30 g"}</option>`).join("")}</select></label>
     <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" data-eckgrain="1" ${G.grainsDinner?"checked":""}> Suggest grains and oats for dinner only</label>
     <small class="muted">A vegetable serving is ½ cup cooked or 1 cup raw leafy. Fiber for foods without a label is an estimate for one serving (½ cup beans, grains or vegetables, 1 tbsp seeds), from USDA FoodData Central.</small>
+    ${Object.keys(S.noEat||{}).length?`<small class="muted">Not suggested, because you don't eat them: ${Object.entries(S.noEat).map(([id,n])=>`${esc(n)} <button class="linkbtn" data-eckback="${esc(id)}">bring back</button>`).join(", ")}</small>`:""}
     <small class="muted">Foods with a label count by its numbers: ${ECK_PROT_G} g protein or more in what you ate counts as a protein meal, and its fiber grams are added.${t.labeled.length?` Counted from labels today: ${esc([...new Set(t.labeled)].join(", "))}.`:""}</small>
     ${t.unknown.length?`<small class="muted">Not counted (I couldn't tell what group): ${esc([...new Set(t.unknown)].join(", "))}.</small>`:""}</div></details>`;
   const open = LITE_FOLDS.has("eck");
@@ -2531,6 +2548,10 @@ function eckClick(t){
     for(const k of Object.keys(P)) if(k < ymd(new Date(Date.now()-7*864e5))) delete P[k];
     save(); render(); return true;
   }
+  if(t.dataset.ecknoeat){ const id = t.dataset.ecknoeat, p = pantryList().find(x=>x.id===id); (S.noEat = S.noEat||{})[id] = p ? p.n : id;
+    for(const l of Object.values(S.addPlan||{})) for(let i=l.length-1;i>=0;i--) if(l[i].id===id && !l[i].done) l.splice(i,1);
+    save(); render(); toast(`Won't suggest ${p?p.n:"it"} again`); return true; }
+  if(t.dataset.eckback){ delete (S.noEat||{})[t.dataset.eckback]; save(); render(); toast("Back in your suggestions"); return true; }
   if(t.dataset.eckdone){ const it = ((S.addPlan||{})[key]||[]).find(x=>x.id===t.dataset.eckdone); if(it){ it.done = 1; save(); render(); toast(`${it.n}: done`); } return true; }
   return false;
 }
@@ -3212,6 +3233,8 @@ function renderWeek(){
       <label>Also move to the fridge on ${prev} night<textarea id="w-p-${dow}" data-pull="${dow}" placeholder="One item per line">${esc((S.pull[dow]||[]).join("\n"))}</textarea></label>
     </section>`;
   }
+  const NE = S.noEat||{};
+  if(Object.keys(NE).length) h += `<section class="panel"><h3>Not suggested</h3><small class="muted">You said you don't eat these, so the app leaves them out of meals and ideas.</small><div class="chips" style="gap:8px">${Object.entries(NE).map(([id,n])=>`<span class="chip">${esc(n)} <button class="linkbtn" data-noeatback="${esc(id)}">bring back</button></span>`).join("")}</div></section>`;
   h += `</div>`;
   view.innerHTML = h;
 }
@@ -3469,7 +3492,7 @@ function docText(){
 }
 
 function render(){
-  if(syncMoldTier2() | pfEnsure() | moldStrict() | syncHeart() | syncBT()) save(); pfRefresh();
+  if(syncMoldTier2() | pfEnsure() | moldStrict() | syncHeart() | syncBT() | noEatSeed()) save(); pfRefresh();
   const navTab = TAB==="today"||TAB==="quick"||TAB==="lite"||TAB==="tomorrow" ? TAB : "more";
   document.querySelectorAll("nav.tabs button").forEach(b=>b.setAttribute("aria-selected", b.dataset.tab===navTab));
   document.querySelectorAll(".dh-bar a").forEach(a=>{ const h=a.getAttribute("href"), on = h==="index.html#more" ? navTab==="more" : h==="index.html#today" && navTab!=="more"; if(on) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current"); });
@@ -3628,7 +3651,7 @@ view.addEventListener("toggle",e=>{ if(e.target.dataset && e.target.dataset.feel
 view.addEventListener("toggle",e=>{ const k = e.target.dataset && e.target.dataset.editopen; if(!k) return; if(e.target.open) EDIT_OPEN.add(k); else EDIT_OPEN.delete(k); }, true);
 view.addEventListener("click",async e=>{
   const t = e.target;
-  { const b = t.closest && t.closest("[data-eckadd],[data-eckdone]"); if(b && eckClick(b)) return; }
+  { const b = t.closest && t.closest("[data-eckadd],[data-eckdone],[data-ecknoeat],[data-eckback]"); if(b && eckClick(b)) return; }
   if((TAB==="lite" || LITE.eat || (t.dataset && (t.dataset.liteeat || t.dataset.liteaddsupp || t.dataset.literm || t.dataset.liteedit!==undefined || t.dataset.liteatedel!==undefined))) && liteClick(t)) return;
   if(t.dataset.pfgrocery){ await pfToGrocery(); render(); toast("Added to your grocery list"); return; }
   if(t.dataset.diagadd){ const g = id=>((document.getElementById(id)||{}).value||"").trim(), name = g("dg-name");
@@ -3662,6 +3685,8 @@ view.addEventListener("click",async e=>{
   if(t.dataset.bmtagadd){ const v = ((document.getElementById("bm-newtag")||{}).value||"").trim(); if(!v || bmTagList().includes(v)) return; S.bmTags = [...bmTagList(), v]; save(); render(); return; }
   if(t.dataset.prn){ const lg = dayLog(t.dataset.day), n = new Date(); (lg.prn = lg.prn||[]).push({id:t.dataset.prn, t:fromMins(n.getHours()*60+n.getMinutes())}); save(); render(); toast("Logged"); return; }
   if(t.dataset.prnundo){ const lg = dayLog(t.dataset.day), k = (lg.prn||[]).map(x=>x.id).lastIndexOf(t.dataset.prnundo); if(k>=0) lg.prn.splice(k,1); save(); render(); return; }
+  if(t.dataset.noeatmeal){ const r = recipe(t.dataset.noeatmeal); (S.noEat=S.noEat||{})[t.dataset.noeatmeal] = r ? r.n : t.dataset.noeatmeal; save(); render(); toast(`Won't suggest ${r?r.n:"it"} again. Bring it back under Meals & freezer.`); return; }
+  if(t.dataset.noeatback){ delete (S.noEat||{})[t.dataset.noeatback]; save(); render(); toast("Back in your suggestions"); return; }
   if(t.dataset.iedit){ EDIT_ITEM = t.dataset.day+"|"+t.dataset.iedit; render(); const f=document.getElementById("ie-time"); if(f) f.closest("li").scrollIntoView({block:"center"}); return; }
   if(t.dataset.iecancel){ EDIT_ITEM = null; render(); return; }
   { const g = t.closest("[data-goto]"); if(g){ EDIT_ITEM = null; TAB = g.dataset.goto; render(); window.scrollTo(0,0); return; } }

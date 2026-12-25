@@ -1397,7 +1397,7 @@ Dinner: Baked salmon with roasted sweet potato, broccoli, and a squeeze of lemon
     if (FLARE_ON && hasBean && nuts.length) add('note', 'Beans plus nuts or seeds', 'Both are high in arginine. Count this as your bean serving and most of your seed handful for the day.');
     // Add
     if (!hasProtein) add('ask', FLARE_ON ? 'Add a lysine-rich protein' : 'Add a protein', isSweet
-      ? 'Stir in 2 tbsp cream cheese or ½ cup plain whole yogurt, or eat it next to a little salmon or sardines. Your plan pairs every carb with protein.'
+      ? 'Stir in 2 tbsp cream cheese or ½ cup plain whole yogurt, or eat it next to a little salmon. Your plan pairs every carb with protein.'
       : 'Add fish, chicken, beef, lamb, or fresh cheese. Your plan pairs every carb with protein' + (FLARE_ON ? ', and it balances the arginine in beans and seeds.' : '.'));
     if (!CAT.fiber.test(text)) add('ask', 'Add fiber', 'Stir in 1 tbsp chia or 1 tsp psyllium (with a glass of water), or add ½ cup berries or artichoke hearts.');
     if (!isSweet && !CAT.veg.test(text)) add('ask', 'Add a non-starchy vegetable', 'Spinach, zucchini, asparagus, snap peas, or artichoke. Eat it first; the meal raises blood sugar less that way.');

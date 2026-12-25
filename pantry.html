@@ -1482,7 +1482,9 @@ var HH = (function(){
   function queueReady() { clearTimeout(readyT); readyT = setTimeout(() => { try { writeReady(); } catch (e) {} }, 50); }
 
   let ITEM = {}, RECIPE = {};
+  var NOEAT = {};
   function rebuild() {
+    NOEAT = noEatAll();
     ITEM = Object.fromEntries(ITEMS.map(i => [i.id, i]));
     for (const c of state.custom) ITEM[c.id] = { id: c.id, n: c.n, c: c.c || 'other', alias: '', make: '', custom: true, label: c.label };
     RECIPE = Object.fromEntries([...RECIPES, ...state.mine].map(r => [r.id, r]));
@@ -1513,7 +1515,10 @@ var HH = (function(){
     if (base) { seen.add(base.id); own.push(...recipeHits(base, seen).hits); }
     return (m[id] = own);
   }
-  const idsOf = e => cgMap(Array.isArray(e[0]) ? e[0] : [e[0]]);
+  // Foods and meals you don't eat (state.noEat, plus the daily app's S.noEat): they quietly drop out of suggestions. Not a warning.
+  function noEatAll() { const o = Object.assign({}, state.noEat || {}); try { const h = JSON.parse(localStorage.getItem('dh-me-v1') || 'null'); Object.assign(o, (h && h.noEat) || {}); } catch (e) {} return o; }
+  const idsOf = e => { const ids = cgMap(Array.isArray(e[0]) ? e[0] : [e[0]]), k = ids.filter(id => !NOEAT[id]); return k.length ? k : ids; };
+  const noEatR = r => !!NOEAT[r.id] || r.ings.some(e => !e[2] && cgMap(Array.isArray(e[0]) ? e[0] : [e[0]]).every(id => NOEAT[id]));
   // ---------- Can't get it ----------
   // state.cantGet[id] = { until: 'YYYY-MM-DD', to: id or '' }. Until then, meals use "to" instead (or skip it).
   const cgToday = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
@@ -2183,6 +2188,7 @@ var HH = (function(){
       <div class="row">
         <button class="btn sm ${inPlan ? '' : 'primary'}" data-add="${r.id}">Add to plan</button>
         <button class="btn sm ghost" data-myver="${r.id}">${r.mine ? 'Edit' : 'Make my version'}</button>
+        <button class="btn sm ghost" data-noeat="${r.id}">I don't eat this</button>
         ${inPlan ? `<span class="small muted">In plan ×${inPlan}</span>` : ''}
       </div>
     </article>`;
@@ -2198,7 +2204,7 @@ var HH = (function(){
   const B_BFAST = { prot: ['m_patties', 'm_meatballs', 'm_barbacoa', 'm_shredded', 'm_bison', 'chicken', 'bison', 'salmoncan', 'sardines', 'trout'], veg: ['cucumber', 'spinach', 'snappeas'], base: ['creamcheese'], flav: ['lime'] };
   function buildPools() {
     const fits = id => worst(itemHits(id)) !== 'avoid';
-    const ok = ids => ids.filter(id => ITEM[id] && has(id) && fits(id));
+    const ok = ids => ids.filter(id => ITEM[id] && has(id) && fits(id) && !NOEAT[id]);
     const mine = c => state.custom.filter(x => (x.c || 'other') === c && state.pantry[x.id] && fits(x.id)).map(x => x.id);
     if (BUILD.slot === 'breakfast') return { prot: ok(B_BFAST.prot), veg: ok(B_BFAST.veg), base: ok(B_BFAST.base), flav: ok(B_BFAST.flav), bfast: 1 };
     return { prot: [...ok(B_PROT), ...mine('meat')], veg: [...ok(B_VEG), ...mine('produce')], base: ok(B_BASE), flav: ok(B_FLAV) };
@@ -2247,7 +2253,9 @@ var HH = (function(){
     const f = document.getElementById('meal-filter');
     f.innerHTML = [['all', 'All'], ...TYPES, ['box', 'Recipe box']].map(([k, n]) => `<button class="chip" data-filter="${k}" aria-pressed="${state.filter === k}">${esc(n)}</button>`).join('');
     if (state.filter === 'box') { renderBox(); return; }
-    const list = Object.values(RECIPE).filter(r => state.filter === 'all' ? r.t !== 'batch' : r.t === state.filter);
+    NOEAT = noEatAll();
+    for (const id of Object.keys(state.plan || {})) if (RECIPE[id] && noEatR(RECIPE[id])) { delete state.plan[id]; save(); }
+    const list0 = Object.values(RECIPE).filter(r => state.filter === 'all' ? r.t !== 'batch' : r.t === state.filter), list = list0.filter(r => !noEatR(r));
     const all = list.map(r => { const nd = needs(r); return { r, buy: hardBuy(nd).length, cook: nd.cook.size, off: recipeHits(r).lvl === 'avoid' }; })
       .sort((a, b) => a.buy - b.buy || a.cook - b.cook || a.r.n.localeCompare(b.r.n));
     const scored = all.filter(x => !x.off);
@@ -2260,7 +2268,8 @@ var HH = (function(){
     ];
     document.getElementById('meal-groups').innerHTML = groups.filter(g => g[1].length).map(([h, xs]) =>
       `<div class="section-h"><h2>${h}</h2><span class="small muted">${xs.length}</span></div><div class="grid">${xs.map(x => mealCard(x.r)).join('')}</div>`
-    ).join('') + (state.filter === 'all' ? '<p class="small muted">Batch-cooking recipes are under the Batch cooking filter.</p>' : '');
+    ).join('') + (state.filter === 'all' ? '<p class="small muted">Batch-cooking recipes are under the Batch cooking filter.</p>' : '')
+      + (Object.keys(NOEAT).length ? `<p class="small muted">Not suggested, because you don't eat them: ${Object.entries(NOEAT).map(([id, n]) => (state.noEat || {})[id] ? `${esc(n)} <button class="btn sm ghost" data-noeatback="${esc(id)}">bring back</button>` : esc(n)).join(', ')}.${list0.length > list.length ? ` ${list0.length - list.length} meal${list0.length - list.length === 1 ? '' : 's'} hidden.` : ''}</p>` : '');
   }
   document.getElementById('meal-filter').addEventListener('click', e => {
     const k = e.target.dataset.filter;
@@ -2309,6 +2318,8 @@ var HH = (function(){
   }
   document.getElementById('meal-groups').addEventListener('click', e => {
     if (e.target.dataset.myver) { openMyVersion(e.target.dataset.myver); return; }
+    if (e.target.dataset.noeat) { const r = RECIPE[e.target.dataset.noeat]; (state.noEat = state.noEat || {})[r.id] = r.n; delete state.plan[r.id]; save(); renderMeals(); renderCounts(); toast(`Won't suggest ${r.n} again`); return; }
+    if (e.target.dataset.noeatback) { delete (state.noEat || {})[e.target.dataset.noeatback]; save(); renderMeals(); renderCounts(); toast('Back in your suggestions'); return; }
     const id = e.target.dataset.add;
     if (!id) return;
     state.plan[id] = (state.plan[id] || 0) + 1;
@@ -2503,7 +2514,8 @@ var HH = (function(){
     const beanOf = r => r.plate ? plateNums(r.plate).beans : 0;
     // Dinners first, since lunch can pick up a bean serving if dinner didn't.
     for (const [type, perRecipe] of [['breakfast', days], ['dinner', any ? 1 : 2], ['lunch', any ? 1 : 2], ['snack', any ? 1 : 2], ['evening', days]]) {
-      const typed = Object.values(RECIPE).filter(r => r.t === type), fits = typed.filter(r => recipeHits(r).lvl !== 'avoid');
+      NOEAT = noEatAll();
+      const typed = Object.values(RECIPE).filter(r => r.t === type && !noEatR(r)), fits = typed.filter(r => recipeHits(r).lvl !== 'avoid');
       const pool = fits;
       if (typed.length && !fits.length) none.push(TYPE_NAME[type] || type);
       for (let d = 0; d < days && pool.length; d++) {
@@ -2924,7 +2936,7 @@ var HH = (function(){
   // ---------- Render ----------
   function renderCounts() {
     document.getElementById('n-pantry').textContent = Object.keys(state.pantry).filter(id => ITEM[id]).length;
-    document.getElementById('n-ready').textContent = Object.values(RECIPE).filter(r => r.t !== 'batch' && recipeHits(r).lvl !== 'avoid' && !hardBuy(needs(r)).length).length;
+    document.getElementById('n-ready').textContent = Object.values(RECIPE).filter(r => r.t !== 'batch' && !noEatR(r) && recipeHits(r).lvl !== 'avoid' && !hardBuy(needs(r)).length).length;
     document.getElementById('n-plan').textContent = planEntries().reduce((a, [, n]) => a + n, 0);
   }
   function render() {
