@@ -171,13 +171,14 @@ table.rep th{color:var(--muted);font-weight:700}
 "use strict";
 const LS_KEY = "dh-me-v1";
 
-const APP_VERSION = "1.88.0";
+const APP_VERSION = "1.89.0";
 
 var ECK_MY_FOODS = [
   { re:/(?=.*\bsquash\b)(?=.*\bmini\b).*\bmuffins?\b/i, protein:3.3, fiber:2, veg:0.1, src:"from your recipe, 40 minis a batch" },
   { re:/(?=.*\bsquash\b).*\bmuffins?\b/i, protein:6.5, fiber:4, veg:0.2, src:"from your recipe, 20 medium a batch" }
 ];
 const CHANGES = [
+  {v:"1.89.0", date:"2026-12-25", items:["Your week now matches the simple plan, and every day is the same. Breakfast is the chicken plate, lunch is the bolita bowl, and the snack is chicken or pumpkin seeds with raspberries.","Dinner is the salmon plate on Monday, Wednesday and Friday (that keeps fish at 12 oz a week), and the bolita bowl the other days.","Anasazi or pinto beans can stand in for bolitas. The evening treat slot is empty, since the plan doesn't have one. You can add it back under Meals & freezer."]},
   {v:"1.88.0", date:"2026-12-25", items:["Sardines are gone from your meals, ideas and shopping list. Sunday lunch now uses a lunch you plan more often.","Any suggested meal or food now has an \"I don't eat this\" button (an ✕ on food ideas). One tap and it's never suggested again. It just goes away, with no warning.","Changed your mind? \"Bring back\" is at the bottom of Meals & freezer, under Change the goals in How today is going, and on the pantry's Meals page.","Food ideas in How today is going show at most 3 at a time, and the foods you log most come first."]},
   {v:"1.87.0", date:"2026-12-25", items:["Your blood type O list is on, after your own rules. Foods it says to avoid are flagged, including cream cheese, goat cheese, blackberries, strawberries, cinnamon and vanilla.","Foods it says to eat only a few times a month, or rarely, are marked keep-small. That covers yogurt (once a week at most), eggs, butter, mozzarella and feta, chickpeas, black beans and most other beans, tofu, oats and most grains. Bolita beans aren't limited.","Your mold, blood sugar and saturated fat rules all stay on too. You can turn the list off under My rules, in Blood type O list.","Your two chickpea lunches in the week plan are now salmon and chicken bowls, and the lamb stew is made with bolita beans."]},
   {v:"1.86.5", date:"2026-12-25", items:["Bean, nut and seed limits now only apply while flare-up mode is on. Outside a flare, the meal checker and pantry no longer cap beans, nuts and seeds, or flag beans and seeds without protein.","Plain chocolate is no longer flagged outside a flare-up. Sweetened chocolate is still avoid (mold diet), and bitter chocolate is still fine.","Mold rules, turkey and your other food rules stay on all the time."]},
@@ -797,6 +798,11 @@ const PENDING_NOTE = "Spacing not confirmed yet";
 
 const BKF_PULL = "4 oz shredded chicken for breakfast, if not using patties (patties go into the pan frozen)";
 const RECIPES = {
+  b_chickenplate:{t:"b", n:"Chicken plate", d:"4 oz skinless chicken, cucumber with lime, and 1 cup snap peas. A second helping of chicken or vegetables is fine.", pull:["4 oz shredded chicken for breakfast"]},
+  l_bolitabowl:{t:"l", n:"Bolita bowl", d:"1/2 cup bolitas (or Anasazi or pinto), 4 oz shredded chicken, onion softened in 1 tsp olive oil, and 2 cups cooked spinach or zucchini.", pull:["Shredded chicken (lunch)","1/2 cup bolita beans (lunch)"]},
+  s_chickenberries:{t:"s", n:"Chicken or pumpkin seeds with raspberries", d:"2 oz chicken or 2 tbsp pumpkin seeds, with 1/2 cup raspberries.", pull:[]},
+  d_salmonplate:{t:"d", n:"Salmon plate", you:"4 oz salmon with lime, 2 cups roasted zucchini and 1/2 cup bolitas", his:"Potatoes", pull:["Salmon, if frozen","1/2 cup bolita beans (dinner)"]},
+  d_bolitabowl:{t:"d", n:"Bolita bowl", you:"1/2 cup bolitas, 4 oz shredded chicken, onion softened in 1 tsp olive oil, 2 cups cooked spinach or zucchini (1/4 cup beans for a week if you feel bloated)", his:"", pull:["Shredded chicken (dinner)","1/2 cup bolita beans (dinner)"]},
   b_usual:{t:"b", n:"Your usual breakfast", d:"Cucumber with lime and salt, 3 to 4 oz meat (2 sage bison patties or shredded chicken; canned salmon any day), snap peas or more cucumber to dip in 1 tbsp cream cheese (Pacha waits until after the mold diet).", pull:[BKF_PULL]},
   l_salmon:{t:"l", n:"Salmon snap pea bowl", d:"Canned salmon over quinoa with snap peas, artichoke hearts, cilantro, lime, 1 tsp sesame oil.", pull:["1/2 cup quinoa (lunch)"]},
   l_thermos:{t:"l", n:"Leftover stew in a thermos", d:"A bowl of last night's stew, reheated.", pull:[], night:"Set aside one bowl of tonight's stew for tomorrow's thermos lunch"},
@@ -1058,6 +1064,13 @@ const BT_O_RULES = [
 ];
 const BT_O_WHY = "On your blood type O list.";
 
+
+function simpleWeek(){
+  if(S.simpleWeek) return false; S.simpleWeek = ymd(new Date()); S.weekBefore = JSON.parse(JSON.stringify(S.week||{}));
+  for(const dow of [0,1,2,3,4,5,6]){ const w = S.week[dow] = S.week[dow]||{ids:{}, note:""};
+    w.ids = {b:"b_chickenplate", l:"l_bolitabowl", s:"s_chickenberries", d:[1,3,5].includes(dow) ? "d_salmonplate" : "d_bolitabowl", e:""}; }
+  return true;
+}
 function noEatSeed(){ if(S.noEatSeeded) return false; S.noEatSeeded = 1; S.noEat = Object.assign({sardines:"Sardines", l_sardine:"Sardines with cucumber and toast"}, S.noEat||{}); return true; }
 function syncBT(){
   const want = S.btOff ? [] : BT_O_RULES.map(([k, level, label, pat, why])=>{ const short = label.replace(/:.*$| \(.*$/,""); return {word: short.toLowerCase(), pat, level, label: short, why: why ? why.replace("%T","O").replace(/ Studies haven't.*$/,"") : BT_O_WHY, bt:"O", dkey:k}; });
@@ -3492,7 +3505,7 @@ function docText(){
 }
 
 function render(){
-  if(syncMoldTier2() | pfEnsure() | moldStrict() | syncHeart() | syncBT() | noEatSeed()) save(); pfRefresh();
+  if(syncMoldTier2() | pfEnsure() | moldStrict() | syncHeart() | syncBT() | noEatSeed() | simpleWeek()) save(); pfRefresh();
   const navTab = TAB==="today"||TAB==="quick"||TAB==="lite"||TAB==="tomorrow" ? TAB : "more";
   document.querySelectorAll("nav.tabs button").forEach(b=>b.setAttribute("aria-selected", b.dataset.tab===navTab));
   document.querySelectorAll(".dh-bar a").forEach(a=>{ const h=a.getAttribute("href"), on = h==="index.html#more" ? navTab==="more" : h==="index.html#today" && navTab!=="more"; if(on) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current"); });
