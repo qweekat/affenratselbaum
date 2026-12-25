@@ -171,13 +171,14 @@ table.rep th{color:var(--muted);font-weight:700}
 "use strict";
 const LS_KEY = "dh-me-v1";
 
-const APP_VERSION = "1.86.4";
+const APP_VERSION = "1.86.5";
 
 var ECK_MY_FOODS = [
   { re:/(?=.*\bsquash\b)(?=.*\bmini\b).*\bmuffins?\b/i, protein:3.3, fiber:2, veg:0.1, src:"from your recipe, 40 minis a batch" },
   { re:/(?=.*\bsquash\b).*\bmuffins?\b/i, protein:6.5, fiber:4, veg:0.2, src:"from your recipe, 20 medium a batch" }
 ];
 const CHANGES = [
+  {v:"1.86.5", date:"2026-12-25", items:["Bean, nut and seed limits now only apply while flare-up mode is on. Outside a flare, the meal checker and pantry no longer cap beans, nuts and seeds, or flag beans and seeds without protein.","Plain chocolate is no longer flagged outside a flare-up. Sweetened chocolate is still avoid (mold diet), and bitter chocolate is still fine.","Mold rules, turkey and your other food rules stay on all the time."]},
   {v:"1.86.4", date:"2026-12-25", items:["Pre-ground black pepper is marked avoid in the meal checker and pantry. Whole peppercorns you grind fresh are fine.","Whole olives are marked avoid. Olive oil is still fine."]},
   {v:"1.86.3", date:"2026-12-25", items:["Pantry label details have a new optional line, Vegetable servings in one, for homemade food. How today is going counts it by your number."]},
   {v:"1.86.2", date:"2026-12-25", items:["Your own food rules always come before lists of any kind (Tier 2, flare-up mode, the saturated fat list) in the meal checker and pantry, so a list never overrides a rule you set."]},
@@ -994,7 +995,7 @@ const FLARE_WORDS = [
 
 const FLARE_SWAP = {l_chickpea:"l_chicken", d_lamb:"d_chickenplate", d_beansoup:"d_chickentray", s_kiwi:"s_persimmon", s_cucumber:"s_persimmon", s_edamame:"s_persimmon", s_chickpeas:"s_persimmon", e_chiajam:""};
 const FLARE_NOTE = {d_chickenstew:"skip the beans on the side", d_bison:"skip the beans and keep the quinoa small", d_cookday:"skip the beans"};
-const LYSINE_FOODS = "fish, chicken, turkey, beef, lamb, bison, fresh mozzarella, cream cheese, sheep feta and plain yogurt";
+const LYSINE_FOODS = "fish, chicken, beef, lamb, bison, fresh mozzarella, cream cheese, sheep feta and plain yogurt";
 function flareOn(d){ const F = S.flare||{}; return !!(F.on && (!F.until || ymd(d||new Date()) <= F.until)); }
 function flareAffected(){
   const out = [];
@@ -1107,8 +1108,8 @@ const RULE_FIELDS = [
   ["carbsPerDay","Daily carb target","g a day","Leave blank until you have a number."],
   ["carbsPerMeal","Carb cap per meal","g a meal","Leave blank until you have a number."],
   ["fiberGoal","Fiber goal","g a day",""],
-  ["beansPerDay","Bean servings","1/2-cup servings a day",""],
-  ["nutsSeedsTbsp","Nuts and seeds","tbsp a day","Chia and flax count."],
+  ["beansPerDay","Bean servings","1/2-cup servings a day","Only counts while flare-up mode is on."],
+  ["nutsSeedsTbsp","Nuts and seeds","tbsp a day","Chia and flax count. Only counts while flare-up mode is on."],
   ["oilTspPerMeal","Added oil","tsp a meal, at most",""],
   ["proteinPerDay","Protein goal","g a day","Leave blank until your provider gives you a number (it's on your doctor list)."],
   ["proteinPerMeal","Protein per meal","g at most","Fix this day won't add protein past this in one meal, so it's spread through the day. Lower it if big protein meals don't sit well."],
@@ -1846,7 +1847,7 @@ function renderDay(offset){
       <div class="fact"><small class="muted">Psyllium</small><b>${esc(suppDose(S.supplements.find(s=>s.id==="psyllium")||{id:"psyllium"},d))}</b></div>
       <div class="fact"><small class="muted">Chia</small><b>${flareOn(d)?"Paused for the flare-up":"1 tbsp"}</b></div>
       <div class="fact"><small class="muted">Agave inulin</small><b>${f.inulin?esc(f.inulin)+" if your gut is calm":"Not yet (starts week 3)"}</b></div>
-      <div class="fact"><small class="muted">Limits</small><b>${flareOn(d)?"No beans, nuts or seeds during the flare-up":`${esc(S.rules.beansPerDay)} bean serving${S.rules.beansPerDay==1?"":"s"}, ${esc(S.rules.nutsSeedsTbsp)} tbsp nuts or seeds`}${S.rules.carbsPerMeal?`, ${esc(S.rules.carbsPerMeal)} g carbs a meal`:""}</b></div>
+      <div class="fact"><small class="muted">Limits</small><b>${flareOn(d)?"No beans, nuts or seeds during the flare-up":"No bean or nut limits outside a flare-up"}${S.rules.carbsPerMeal?`, ${esc(S.rules.carbsPerMeal)} g carbs a meal`:""}</b></div>
     </div>
     <small class="muted">This week: ${esc(f.adds)}. Stop raising fiber if bloating or cramping gets worse.</small>
     <small class="muted">This week: ${esc(f.adds)}. Stop raising fiber if bloating or cramping gets worse.</small>

@@ -251,6 +251,9 @@ footer a, .lede a { color: var(--accent); }
   }
   // Watch fat turned off on My rules: no cap on added oil.
   if (USER_RULES && USER_RULES.watchFat === false) R.oilTspPerMeal = 99;
+  // Bean and nut-seed limits only count while flare-up mode is on (its words are tagged flare).
+  const FLARE_ON = !!(USER_RULES && (USER_RULES.extra || []).some(x => x && x.flare));
+  if (!FLARE_ON) { R.beansPerDay = 99; R.nutsSeedsTbsp = 99; }
   // A rule word is plain text with "|" between alternatives, matched whole-word and case-insensitive.
   const userPat = w => String(w || '').split('|').map(x => x.trim()).filter(Boolean).map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+')).join('|');
   const userRule = (level, x) => { const p = userPat(x && x.word); return p ? { level, re: new RegExp('(?<![\\p{L}\\p{N}])(?:' + p + ')(?![\\p{L}\\p{N}])', 'giu'), label: x.label || x.word, why: x.why || 'From your rules.' } : null; };
@@ -350,7 +353,6 @@ footer a, .lede a { color: var(--accent); }
     ['limit', 'rosemary', 'Rosemary', 'In moderation.'],
     ['limit', 'oats?|oatmeal|porridge|granola|overnight oats', 'Oats', 'Certified gluten-free oats only, in moderation. Granola often hides coconut, almonds, and sugar.'],
     ['limit', 'yogurt|yoghurt', 'Yogurt', 'Plain whole yogurt now and then.'],
-    ['limit', 'chocolate|cocoa|cacao', 'Chocolate', 'High in arginine, and usually sweetened.'],
     ['limit', 'caffeine|green tea|matcha|yerba mate', 'Caffeine', 'Your plan skips regular caffeine.'],
     ['limit', 'sablefish|black cod', 'Sablefish', 'Very fatty. Keep it to 3 to 4 oz, cooked with no added oil.'],
     ['note', 'grapefruit', 'Grapefruit', 'Fine to eat, but it interacts with some medicines. Ask your pharmacist before starting a new prescription.'],
@@ -1009,7 +1011,7 @@ Dinner: Baked salmon with roasted sweet potato, broccoli, and a squeeze of lemon
     if (t.F > R.oilTspPerMeal) t.flags.push(['limit', `${fmt(t.F)} tsp of added oil. Your plan keeps added oil to ${fmt(R.oilTspPerMeal)} tsp or less per meal.`]);
     if (R.carbsPerMeal != null && Math.round(t.carbs) > R.carbsPerMeal) t.flags.push(['limit', `${fmt(t.carbs, 0)} g of total carbs, over your ${fmt(R.carbsPerMeal, 0)} g per meal.`]);
     if (t.avail > 15 && t.P === 0 && t.B === 0) t.flags.push(['limit', `${fmt(t.avail)} g of carbs with no protein. Your plan pairs every carb with protein and fiber.`]);
-    if ((t.B > 0 || t.N > 0) && t.P === 0) t.flags.push(['limit', 'Beans, nuts, or seeds with no lysine-rich protein (fish, meat, or fresh cheese). Adding one helps balance arginine.']);
+    if (FLARE_ON && (t.B > 0 || t.N > 0) && t.P === 0) t.flags.push(['limit', 'Beans, nuts, or seeds with no lysine-rich protein (fish, meat, or fresh cheese). Adding one helps balance arginine.']);
     const sab = t.rows.find(n => n.fd.id === 'sablefish');
     if (sab && sab.q > 1) t.flags.push(['limit', 'More than one 3 to 4 oz portion of sablefish. It\'s very fatty.']);
     if (t.unknown) t.flags.push(['note', 'A custom food has carbs but no GI, so glycemic load is incomplete.']);
@@ -1062,8 +1064,8 @@ Dinner: Baked salmon with roasted sweet potato, broccoli, and a squeeze of lemon
     const S = document.getElementById('day-summary');
     S.innerHTML = `
       <div class="stat${day.fiber < target * 0.85 ? ' warn' : ''}"><span class="k">Fiber</span><span class="v">${fmt(day.fiber, 0)} <small>of ${target} g</small></span><div class="bar"><i style="width:${pct}%"></i></div></div>
-      <div class="stat${day.B > R.beansPerDay ? ' warn' : ''}"><span class="k">Bean servings</span><span class="v">${fmt(day.B)} <small>of ${fmt(R.beansPerDay)}</small></span><span class="small muted">Beans, chickpeas, edamame, tofu</span></div>
-      <div class="stat${day.N > R.nutsSeedsTbsp ? ' warn' : ''}"><span class="k">Nuts and seeds</span><span class="v">${fmt(day.N)} <small>of ${fmt(R.nutsSeedsTbsp)} tbsp</small></span><span class="small muted">Chia and flax count</span></div>
+      <div class="stat${day.B > R.beansPerDay ? ' warn' : ''}"><span class="k">Bean servings</span><span class="v">${fmt(day.B)} ${FLARE_ON ? `<small>of ${fmt(R.beansPerDay)}</small>` : ''}</span><span class="small muted">Beans, chickpeas, edamame, tofu</span></div>
+      <div class="stat${day.N > R.nutsSeedsTbsp ? ' warn' : ''}"><span class="k">Nuts and seeds</span><span class="v">${fmt(day.N)} <small>${FLARE_ON ? `of ${fmt(R.nutsSeedsTbsp)} ` : ''}tbsp</small></span><span class="small muted">Chia and flax count</span></div>
       <div class="stat${R.proteinPerDay != null && day.prot < R.proteinPerDay * 0.9 ? ' warn' : ''}"><span class="k">Protein</span><span class="v">~${fmt(day.prot, 0)} <small>${R.proteinPerDay != null ? `of ${fmt(R.proteinPerDay, 0)} g` : 'g (no goal set)'}</small></span><span class="small muted">${state.meals.filter(m => m.items.length).map(m => `${esc(m.name)} ${fmt(mealTotals(m).prot, 0)}`).join(' · ')}</span></div>
       <div class="stat${vegServ(state.meals) < R.vegPerDay ? ' warn' : ''}"><span class="k">Non-starchy veg</span><span class="v">${fmt(vegServ(state.meals))} <small>of ${fmt(R.vegPerDay)} servings</small></span><span class="small muted">½ cup cooked or 1 cup raw leafy</span></div>
       <div class="stat"><span class="k">Glycemic load</span><span class="v">${fmt(day.gl, 0)} <small>for the day</small></span><span class="small muted">Per-meal bands below</span></div>
@@ -1387,16 +1389,16 @@ Dinner: Baked salmon with roasted sweet potato, broccoli, and a squeeze of lemon
     const starches = [...new Set((text.match(CAT.starch) || []).map(x => x.toLowerCase()))];
     const hasProtein = CAT.protein.test(text), hasBean = CAT.bean.test(text), isSweet = CAT.sweet.test(text);
     // Trim
-    if (nuts.length > 2) add('limit', `Trim the nuts and seeds: you have ${nuts.length} (${nuts.join(', ')})`,
+    if (FLARE_ON && nuts.length > 2) add('limit', `Trim the nuts and seeds: you have ${nuts.length} (${nuts.join(', ')})`,
       `Your limit is about ${fmt(R.nutsSeedsTbsp)} tbsp a day in total, because they are high in arginine. Pick two at 1 tbsp each. Chia and flax add the most fiber.`);
-    else if (nuts.length) add('note', `Nuts and seeds: ${nuts.join(', ')}`, `Keep them to about ${fmt(R.nutsSeedsTbsp)} tbsp total for the day.`);
+    else if (FLARE_ON && nuts.length) add('note', `Nuts and seeds: ${nuts.join(', ')}`, `Keep them to about ${fmt(R.nutsSeedsTbsp)} tbsp total for the day.`);
     if (starches.length > 1) add('limit', `Pick one starch: ${starches.join(', ')}`, 'Two starches in one meal push the glycemic load up. Keep one, about ½ cup cooked.');
     if (starches.some(x => /oat/.test(x))) add('note', 'Oats: use ⅓ cup certified gluten-free', 'A smaller portion keeps the glycemic load low. 1 tbsp oat bran adds fiber without much starch.');
-    if (hasBean && nuts.length) add('note', 'Beans plus nuts or seeds', 'Both are high in arginine. Count this as your bean serving and most of your seed handful for the day.');
+    if (FLARE_ON && hasBean && nuts.length) add('note', 'Beans plus nuts or seeds', 'Both are high in arginine. Count this as your bean serving and most of your seed handful for the day.');
     // Add
-    if (!hasProtein) add('ask', 'Add a lysine-rich protein', isSweet
+    if (!hasProtein) add('ask', FLARE_ON ? 'Add a lysine-rich protein' : 'Add a protein', isSweet
       ? 'Stir in 2 tbsp cream cheese or ½ cup plain whole yogurt, or eat it next to a little salmon or sardines. Your plan pairs every carb with protein.'
-      : 'Add fish, chicken, beef, lamb, or fresh cheese. Your plan pairs every carb with protein, and it balances the arginine in beans and seeds.');
+      : 'Add fish, chicken, beef, lamb, or fresh cheese. Your plan pairs every carb with protein' + (FLARE_ON ? ', and it balances the arginine in beans and seeds.' : '.'));
     if (!CAT.fiber.test(text)) add('ask', 'Add fiber', 'Stir in 1 tbsp chia or 1 tsp psyllium (with a glass of water), or add ½ cup berries or artichoke hearts.');
     if (!isSweet && !CAT.veg.test(text)) add('ask', 'Add a non-starchy vegetable', 'Spinach, zucchini, asparagus, snap peas, or artichoke. Eat it first; the meal raises blood sugar less that way.');
     if (isSweet && !groups.size) add('note', 'Sweeten with fruit and spice', 'Berries or a little ripe persimmon, plus cardamom, ginger, or cloves. Keep stevia occasional, and skip cinnamon and vanilla.');
