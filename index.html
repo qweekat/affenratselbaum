@@ -175,13 +175,14 @@ table.rep th{color:var(--muted);font-weight:700}
 "use strict";
 const LS_KEY = "dh-me-v1";
 
-const APP_VERSION = "1.92.0";
+const APP_VERSION = "1.93.0";
 
 var ECK_MY_FOODS = [
   { re:/(?=.*\bsquash\b)(?=.*\bmini\b).*\bmuffins?\b/i, protein:3.3, fiber:2, veg:0.1, src:"from your recipe, 40 minis a batch" },
   { re:/(?=.*\bsquash\b).*\bmuffins?\b/i, protein:6.5, fiber:4, veg:0.2, src:"from your recipe, 20 medium a batch" }
 ];
 const CHANGES = [
+  {v:"1.93.0", date:"2026-12-26", items:["Pantry planner: a recipe can keep its web link. Paste the link when you import a recipe, and its meal card gets an Open the original recipe button.","Get it from the link reads the recipe when the website allows it. Most sites don't, so there are short steps for copying the site's print page and pasting it in."]},
   {v:"1.92.0", date:"2026-12-26", items:["Batch menus can be printed: Print menu and shopping list gives one page with the menu, what goes in the pot, a tick-box shopping list and the cook day timeline.","Edit this menu lets you change any part and save your version. Back to the original undoes it.","Add my own menu starts a new one, and you can fill its pot from a recipe you saved in the Pantry planner.","Mix up a new menu makes a fresh combination of pots, sheet-pan vegetables, fish and sides that fits your rules, so cook days don't repeat.","Any menu that names a food on your never list, an avoid in your rules, or a food you don't eat says so in red.","Menus with an occasional food wait once you've had two in a month."]},
   {v:"1.91.0", date:"2026-12-26", items:["Batch cooking is now six menus, A to F, that you pick from in any order. The one you haven't made the longest is picked for you, and C and F aren't picked two weeks running. Tap \"I made menu A\" (or whichever) after a cook day.","Okra is gone from every menu and is marked as a food you never eat, like eggplant. Fish is salmon, trout, cod or sablefish in a foil packet, with canned salmon only as a backup.","Your type O keep-small foods now say about twice a month, and yogurt about once every 6 weeks."]},
   {v:"1.90.0", date:"2026-12-26", items:["New: a 6-week batch rotation, so cook days don't get boring. Each week is one pot, one lined sheet pan and beans. Your next cook day is week 1, the easy start: chicken, leek and chard stew with sage chicken bites.","Meals & freezer shows this week's pot, sheet pan, beans, occasional food, fish and Tier 1 side, plus what goes in the pot, the shopping list and a short timeline. The cook day on Today names the week's pot too.","Back a week, skip ahead a week, or start over at week 1 anytime."]},
