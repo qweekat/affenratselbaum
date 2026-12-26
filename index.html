@@ -126,6 +126,10 @@ ol.doc select{width:auto}
   body.printing-doc .wrap>header, body.printing-doc nav.tabs, body.printing-doc .noprint, body.printing-doc .toast{display:none!important}
   body.printing-doc main .stack>section:not(#doctorList){display:none!important}
   body.printing-doc .panel{border:0;padding:0}
+  #rotPrint{display:none}
+  body.printing-rot > *:not(#rotPrint){display:none!important}
+  body.printing-rot #rotPrint{display:block;font-size:12pt;color:#000;background:#fff}
+  #rotPrint h1{font-size:16pt;margin:0 0 6px} #rotPrint h2{font-size:13pt;margin:12px 0 4px} #rotPrint .rotShop{list-style:none;padding-left:0;columns:2}
 }
 @media print{
   body.printing-report .wrap>header, body.printing-report nav.tabs, body.printing-report .noprint, body.printing-report .toast{display:none!important}
@@ -171,13 +175,14 @@ table.rep th{color:var(--muted);font-weight:700}
 "use strict";
 const LS_KEY = "dh-me-v1";
 
-const APP_VERSION = "1.91.0";
+const APP_VERSION = "1.92.0";
 
 var ECK_MY_FOODS = [
   { re:/(?=.*\bsquash\b)(?=.*\bmini\b).*\bmuffins?\b/i, protein:3.3, fiber:2, veg:0.1, src:"from your recipe, 40 minis a batch" },
   { re:/(?=.*\bsquash\b).*\bmuffins?\b/i, protein:6.5, fiber:4, veg:0.2, src:"from your recipe, 20 medium a batch" }
 ];
 const CHANGES = [
+  {v:"1.92.0", date:"2026-12-26", items:["Batch menus can be printed: Print menu and shopping list gives one page with the menu, what goes in the pot, a tick-box shopping list and the cook day timeline.","Edit this menu lets you change any part and save your version. Back to the original undoes it.","Add my own menu starts a new one, and you can fill its pot from a recipe you saved in the Pantry planner.","Mix up a new menu makes a fresh combination of pots, sheet-pan vegetables, fish and sides that fits your rules, so cook days don't repeat.","Any menu that names a food on your never list, an avoid in your rules, or a food you don't eat says so in red.","Menus with an occasional food wait once you've had two in a month."]},
   {v:"1.91.0", date:"2026-12-26", items:["Batch cooking is now six menus, A to F, that you pick from in any order. The one you haven't made the longest is picked for you, and C and F aren't picked two weeks running. Tap \"I made menu A\" (or whichever) after a cook day.","Okra is gone from every menu and is marked as a food you never eat, like eggplant. Fish is salmon, trout, cod or sablefish in a foil packet, with canned salmon only as a backup.","Your type O keep-small foods now say about twice a month, and yogurt about once every 6 weeks."]},
   {v:"1.90.0", date:"2026-12-26", items:["New: a 6-week batch rotation, so cook days don't get boring. Each week is one pot, one lined sheet pan and beans. Your next cook day is week 1, the easy start: chicken, leek and chard stew with sage chicken bites.","Meals & freezer shows this week's pot, sheet pan, beans, occasional food, fish and Tier 1 side, plus what goes in the pot, the shopping list and a short timeline. The cook day on Today names the week's pot too.","Back a week, skip ahead a week, or start over at week 1 anytime."]},
   {v:"1.89.4", date:"2026-12-26", items:["Persimmon is back while it's in season: half a Fuyu persimmon with 2 oz chicken or another protein makes a good snack. It isn't flagged.","Leeks are fine and aren't flagged.","The fat notes and one saved question have updated wording. The rule is the same: 1 to 2 tsp oil a meal, and no big fatty meals."]},
@@ -1591,7 +1596,7 @@ function itemsFor(d, plain){
   const sess = cookSession(d);
   if(S.on.cook && sess){ const done = (S.log[ymd(d)]||{}).cooked, cp = plain||done ? null : cookPlanFor(parseYmd(ymd(d)));
     if(done) add({id:"cook", time:parseTime(T.cook), kind:"cook", title:"Cook day", detail:"Cooked: "+done.map(x=>BASES[x.id].n).join(", ")+"."}); else
-    add({id:"cook", time:parseTime(T.cook), kind:"cook", title:"Cook day", detail: (rotWeek(d) ? "Batch menu "+ROT_L[rotWeek(d)-1]+": "+ROT6[rotWeek(d)-1].pot.replace(/ \(.*$/,"")+", and "+ROT6[rotWeek(d)-1].pan.toLowerCase()+". " : "")+(cp ? cookSummary(cp)+" Full plan on the Meals & freezer tab." : "Your cook list is on the Meals & freezer tab.")}); }
+    add({id:"cook", time:parseTime(T.cook), kind:"cook", title:"Cook day", detail: (rotWeek(d) ? "Batch menu "+ROT_L[rotWeek(d)-1]+": "+String(rotMenus()[rotWeek(d)-1].pot||"").replace(/ \(.*$/,"")+", and "+String(rotMenus()[rotWeek(d)-1].pan||"").toLowerCase()+". " : "")+(cp ? cookSummary(cp)+" Full plan on the Meals & freezer tab." : "Your cook list is on the Meals & freezer tab.")}); }
   if(S.on.pull){
     const tmr = addDays(d,1), tdow = tmr.getDay();
     const tids = idsFor(tmr);
@@ -3235,7 +3240,7 @@ const ROT6 = [
   {pot:"Chicken, leek and chard stew (8 bowls)", ings:"2.5 lb chicken, cubed; 3 leeks and 1 onion, sliced; 2 zucchini, cubed; 6 garlic cloves, 1 tbsp grated ginger, 1 tsp turmeric, 1 tsp thyme, 1 tsp sage, 2 bay leaves; 8 cups broth, 1 tbsp olive oil; chard when you reheat",
    how:"Soften the leeks and onion in the oil for 5 minutes. Add the garlic, ginger and spices for 1 minute. Add the chicken, zucchini and broth, and simmer 25 to 30 minutes.",
    pan:"Sage chicken bites, zucchini and red onion", season:"sage", beans:"Anasazi pot, or 2 cans chickpeas for an easier start", occ:"", fish:"Salmon, trout, cod or sablefish in foil (canned salmon only as a backup)", side:"Buckwheat", easy:true,
-   buy:"2.5 lb chicken breast or thigh, 3 leeks, 4 zucchini, 2 red onions, 1 bunch chard, salmon fillets"},
+   buy:"2.5 lb chicken breast or thigh, 3 leeks, 4 zucchini, 2 red onions, 1 bunch chard"},
   {pot:"Lamb, zucchini and tomato stew (6 bowls, 2 for you)", ings:"1.5 lb lean lamb stew meat, trimmed; 2 zucchini, cubed; 1 onion, 4 garlic cloves, 1 tbsp grated ginger; 1 can diced tomatoes; 2 tsp cumin, 1 tsp coriander, 1 tsp turmeric; 4 cups broth, 1 tsp olive oil",
    how:"Brown the lamb in the oil. Add the onion, garlic, ginger and spices for 2 minutes. Add the broth and tomatoes and simmer 1 hour. Add the zucchini for the last 15 minutes.",
    pan:"Lime-cumin chicken bites, leeks and artichoke hearts", season:"lime", beans:"Anasazi from the freezer, plus 2 cans chickpeas", occ:"Chickpeas", fish:"Rainbow trout in foil", side:"Roasted butternut",
@@ -3258,24 +3263,90 @@ const ROT6 = [
    buy:"1.5 lb bison, 2 cans adzuki beans, 1 bunch chard, 3 zucchini, 2 red onions, frozen edamame, salmon"}
 ];
 
-function rotWeek(d){ if(!S.rot) return 0; return S.rot.pick || rotSuggest(); }
-const ROT_L = "ABCDEF", ROT_BEANY = [3,6];
-function rotSuggest(){ const m = (S.rot && S.rot.made) || {}; const last = Number(Object.keys(m).sort((a,b)=>(m[b]||"").localeCompare(m[a]||""))[0]||0);
-  let best = 0; for(let n=1;n<=6;n++){ if(ROT_BEANY.includes(last) && ROT_BEANY.includes(n)) continue; if(!best || (m[n]||"") < (m[best]||"")) best = n; } return best || 1; }
+const ROT_L = "ABCDEFGHIJKLMNOPQRSTUVWXYZ", ROT_BEANY = [3,6];
+const ROT_FIELDS = [["pot","The pot (name)"],["ings","What goes in the pot"],["how","How to make the pot"],["pan","Sheet pan"],["season","Sheet pan seasoning (sage, lime or curry)"],["beans","Beans"],["occ","Occasional food (about twice a month)"],["fish","Fish, 3 meals"],["side","Tier 1 side"],["buy","Shopping for this menu"]];
+const ROT_FISH = ["Salmon in foil","Rainbow trout in foil","Cod in foil","Sablefish in foil","Halibut or snapper in foil"];
+const ROT_SIDES = ["Buckwheat","Roasted butternut","Quinoa","Sweet potato","Wild rice","Roasted pumpkin"];
+const ROT_VEG = ["zucchini","leeks","red onion","artichoke hearts","asparagus"];
+
+const ROT_NEVER = "okra|eggplants?|aubergines?|mushrooms?|coffee|crab|lobster|shrimp|cantaloupe|green beans?|(?<!anasazi |bolita )pinto(?: beans?)?|refried beans|lemons?|carrots?|celery|parsnips?|caraway|(?:bell|sweet) peppers?|almonds?|peach(?:es)?|pineapples?|avocados?|apples?|turkey|pork|bacon|ham|broccoli|cauliflower|cabbage|kale|brussels? sprouts?|wheat|gluten|cinnamon|vanilla|coconut|sardines?|olives|egg whites?";
+function rotMenus(){ const E = S.rotEdit||{}; return ROT6.map((w,i)=>Object.assign({}, w, E[i+1]||{}, {base:i+1, edited:!!E[i+1]})).concat((S.rotMine||[]).map(w=>Object.assign({mine:1}, w))); }
+function rotCheck(W){
+  const txt = ROT_FIELDS.map(([k])=>W[k]||"").join(" \n ").toLowerCase(), out = [];
+  const B = re=>new RegExp("(?<![\\p{L}\\p{N}])(?:"+re+")(?![\\p{L}\\p{N}])","iu");
+  try{ const m = txt.match(B(ROT_NEVER)); if(m) out.push(m[0]+" is on your never list"); }catch(_){}
+  for(const x of (S.rules&&S.rules.extra)||[]){ if(x.level!=="avoid") continue; let re; try{ re = B(x.pat || String(x.word||"").replace(/[.*+?^${}()|[\]\\]/g,"\\$&")); }catch(_){ continue; }
+    if(x.word || x.pat){ const m = txt.match(re); if(m && !out.some(o=>o.startsWith(m[0]))) out.push(m[0]+": "+(x.label||x.word)+" is an avoid in your rules"); } }
+  for(const n of Object.values(S.noEat||{})){ const w = String(n).toLowerCase(); if(w && txt.includes(w)) out.push(n+" is a food you don't eat"); }
+  return out;
+}
+function rotWeek(d){ if(!S.rot) return 0; const N = rotMenus().length; return Math.min(S.rot.pick || rotSuggest(), N); }
+function rotSuggest(){
+  const m = (S.rot && S.rot.made) || {}, M = rotMenus(), last = Number(Object.keys(m).sort((a,b)=>(m[b]||"").localeCompare(m[a]||""))[0]||0);
+  const cut = ymd(new Date(Date.now()-30*864e5)), occN = M.filter((w,i)=>w.occ && (m[i+1]||"") >= cut).length;
+  let best = 0;
+  for(let n=1;n<=M.length;n++){ const W = M[n-1];
+    if(ROT_BEANY.includes(last) && ROT_BEANY.includes(W.base||0)) continue;
+    if(occN>=2 && W.occ && M.some(x=>!x.occ)) continue;
+    if(!best || (m[n]||"") < (m[best]||"")) best = n; }
+  return best || 1;
+}
 function rotSeed(){ if(S.rot && S.rot.made) return false; S.rot = {pick: 1, made: {}}; return true; }
+let ROT_EDITING = 0;
+function rotMyRecipes(){ return plannerMine().filter(r=>r && r.n); }
+function rotIngText(r){ return (r.ings||[]).map(e=>Array.isArray(e) ? [e[1],e[0]].filter(Boolean).join(" ") : String(e)).join("; "); }
+function rotEditHtml(n, W){
+  const mine = rotMyRecipes();
+  return `<div class="panel" style="margin-top:8px" id="rotEdit"><h3 style="margin:0 0 4px">Edit menu ${ROT_L[n-1]}</h3>
+    ${mine.length?`<label class="small">Use one of my saved recipes for the pot <select id="rf-from"><option value="">Pick a recipe</option>${mine.map((r,i)=>`<option value="${i}">${esc(r.n)}</option>`).join("")}</select></label>`:`<p class="small muted">Recipes you save in the Pantry planner can be picked here for the pot.</p>`}
+    ${ROT_FIELDS.map(([k,l])=>`<label class="small" style="display:block;margin-top:6px">${l}${/ings|how|buy/.test(k)?`<textarea id="rf-${k}" rows="3" style="width:100%">${esc(W[k]||"")}</textarea>`:`<input id="rf-${k}" value="${esc(W[k]||"")}" style="width:100%">`}</label>`).join("")}
+    <div class="chips" style="gap:8px;margin-top:8px"><button class="btn" data-rotsave="${n}">Save my version</button><button class="linkbtn" data-rotcancel="1">Cancel</button>${W.edited?`<button class="linkbtn" data-rotreset="${n}">Back to the original</button>`:""}${W.mine?`<button class="linkbtn" data-rotdel="${n}">Delete this menu</button>`:""}</div></div>`;
+}
+function rotDetailHtml(W){
+  const t2 = !!S.moldTier2, row = (k,v)=> v ? `<li><b>${k}:</b> ${esc(v)}</li>` : "";
+  return `<ul style="margin:6px 0 0;padding-left:18px">${row("The pot", W.pot)}${row("Sheet pan", W.pan+(ROT_PAN[W.season]?" ("+ROT_PAN[W.season]+")":""))}${row("Beans", (W.beans||"")+(W.beans?". Never pinto.":""))}${row("Occasional food (about twice a month)", W.occ||"None in this one")}${row("Fish, 3 meals", W.fish)}${row("Tier 1 side", W.side && t2 ? "Skip it on Tier 2 and have a second 1/2 cup of beans" : W.side)}</ul>`;
+}
+function rotShopText(W){ return `Every time: ${ROT_EVERY}${/pot/i.test(W.beans||"")?", 1.5 lb dried Anasazi beans (or bolitas)":""}.` + (W.buy ? ` This menu: ${W.buy}.` : ""); }
+const ROT_TIMELINE = "Night before: soak the beans in the morning and simmer them 2 to 3 hours in the evening (skip on canned-bean weeks). 0:00 start the stew, and roast half the chicken bites at 425 °F for 18 to 20 min. 0:20 the rest of the chicken on one side of the pan and the vegetables on the other for 20 to 25 min. 0:45 to 1:30 ladle the stew straight into bags, bag the chicken, toss the liner.";
+function rotPrint(n){
+  const W = rotMenus()[n-1]; if(!W) return;
+  let el = document.getElementById("rotPrint"); if(!el){ el = document.createElement("div"); el.id = "rotPrint"; document.body.appendChild(el); }
+  const items = rotShopText(W).replace(/^Every time: /,"").replace(/ This menu: /,", ").replace(/\.$/,"").split(/,\s*(?![^()]*\))/).map(x=>x.replace(/\.$/,"").trim()).filter(Boolean);
+  el.innerHTML = `<h1>Batch cooking: menu ${ROT_L[n-1]}</h1>${rotDetailHtml(W)}
+    <h2>The pot</h2><p><b>What goes in:</b> ${esc(W.ings||"")}</p><p>${esc(W.how||"")} Salt to taste, pepper ground fresh, safe broth only.</p>
+    <h2>Shopping list</h2><ul class="rotShop">${items.map(x=>`<li>☐ ${esc(x)}</li>`).join("")}</ul>
+    <h2>Cook day timeline</h2><p>${esc(ROT_TIMELINE)}</p>`;
+  document.body.classList.add("printing-rot"); window.print(); setTimeout(()=>document.body.classList.remove("printing-rot"),500);
+}
+function rotMix(){
+  const M = rotMenus(), m = (S.rot&&S.rot.made)||{}, pick = a=>a[Math.floor(Math.random()*a.length)];
+  const lastN = Number(Object.keys(m).sort((a,b)=>(m[b]||"").localeCompare(m[a]||""))[0]||0), last = M[lastN-1]||{};
+  for(let tries=0; tries<40; tries++){
+    const base = pick(M.filter((w,i)=>i+1!==lastN && !w.mix)) || M[0];
+    const veg = ROT_VEG.slice().sort(()=>Math.random()-.5).slice(0,2), season = pick(["sage","lime","curry"]);
+    const pan = {sage:"Sage",lime:"Lime-cumin",curry:"Curry"}[season]+" chicken bites, "+veg.join(" and ");
+    const W = {pot:base.pot, ings:base.ings, how:base.how, pan, season, beans:"Anasazi pot", occ:"", fish:pick(ROT_FISH.filter(f=>f!==last.fish)), side:pick(ROT_SIDES.filter(x=>x!==last.side)), buy:(base.buy||"").replace(/, [^,]*(salmon|trout|cod|halibut|snapper|sablefish)[^,]*$/i,"")+", "+veg.join(", "), mix:1};
+    if(rotCheck(W).length) continue;
+    if(M.some(x=>x.pot===W.pot && x.pan===W.pan && x.fish===W.fish)) continue;
+    (S.rotMine = S.rotMine||[]).push(W); return rotMenus().length;
+  }
+  return 0;
+}
 function rotHtml(){
-  if(!S.rot) return ""; const n = rotWeek(), W = ROT6[n-1], t2 = !!S.moldTier2, m = S.rot.made || {};
-  const today = ymd(new Date()), ago = d => { if(!d) return "not made yet"; const k = Math.round((parseYmd(today) - parseYmd(d)) / 864e5); return k<=0 ? "picked today" : k<14 ? k+" days ago" : Math.round(k/7)+" weeks ago"; };
-  const row = (k,v)=> v ? `<li><b>${k}:</b> ${esc(v)}</li>` : "";
+  if(!S.rot) return ""; const M = rotMenus(), n = rotWeek(), W = M[n-1], m = S.rot.made || {};
+  const today = ymd(new Date()), ago = d => { if(!d) return "not made yet"; const k = Math.round((parseYmd(today) - parseYmd(d)) / 864e5); return k<=0 ? "made today" : k<14 ? k+" days ago" : Math.round(k/7)+" weeks ago"; };
+  const warn = rotCheck(W);
   return `<section class="panel" id="rotPanel"><h2>Batch cooking: pick this cook day's menu</h2>
-    <p class="muted" style="margin:0">Six menus, in any order you like. Each is one pot, one lined sheet pan, and an Anasazi bean pot. B, D and F are red meat. The one you haven't made the longest is picked for you, and C and F are not picked two weeks running.</p>
-    <div class="chips" style="gap:6px;margin:6px 0;flex-wrap:wrap">${ROT6.map((w,i)=>`<button class="chip${i+1===n?" on":""}" data-rotpick="${i+1}" style="${i+1===n?"font-weight:700;outline:2px solid currentColor":""}">${ROT_L[i]}. ${esc(w.pot.replace(/ \(.*$/,""))} <small class="muted">(${ago(m[i+1])})</small></button>`).join("")}</div>
-    <h3 style="margin:6px 0 0">Menu ${ROT_L[n-1]}${W.easy?" (easy start)":""}</h3>
-    <ul style="margin:6px 0 0;padding-left:18px">${row("The pot", W.pot)}${row("Sheet pan", W.pan+" ("+ROT_PAN[W.season]+")")}${row("Beans", W.beans+". Never pinto.")}${row("Occasional food (about twice a month)", W.occ||"None in this one")}${row("Fish, 3 meals", W.fish)}${row("Tier 1 side", t2 ? "Skip it on Tier 2 and have a second 1/2 cup of beans" : W.side)}</ul>
-    <details style="margin-top:6px"><summary><small>The pot: what goes in</small></summary><p class="small" style="margin:4px 0">${esc(W.ings)}.</p><p class="small" style="margin:4px 0">${esc(W.how)} Salt to taste, pepper ground fresh, safe broth only.</p></details>
-    <details><summary><small>Shopping for this cook day</small></summary><p class="small" style="margin:4px 0"><b>Every time:</b> ${esc(ROT_EVERY)}${/pot/i.test(W.beans)?", 1.5 lb dried Anasazi beans (or bolitas)":""}.</p><p class="small" style="margin:4px 0"><b>This option:</b> ${esc(W.buy)}.</p></details>
-    <details><summary><small>Cook day timeline</small></summary><p class="small" style="margin:4px 0">Night before: soak the beans in the morning and simmer them 2 to 3 hours in the evening (skip on canned-bean weeks). 0:00 start the stew, and roast half the chicken bites at 425 °F for 18 to 20 min. 0:20 the rest of the chicken on one side of the pan and the vegetables on the other for 20 to 25 min. 0:45 to 1:30 ladle the stew straight into bags, bag the chicken, toss the liner.</p></details>
-    <div class="chips" style="gap:8px;margin-top:6px"><button class="linkbtn" data-rotmade="${n}">I made menu ${ROT_L[n-1]}</button></div>
+    <p class="muted" style="margin:0">Pick any menu, in any order. Each is one pot, one lined sheet pan, and an Anasazi bean pot. B, D and F are red meat. The one you haven't made the longest is picked for you, C and F aren't picked two weeks running, and menus with an occasional food wait once you've had two in a month.</p>
+    <div class="chips" style="gap:6px;margin:6px 0;flex-wrap:wrap">${M.map((w,i)=>`<button class="chip${i+1===n?" on":""}" data-rotpick="${i+1}" style="${i+1===n?"font-weight:700;outline:2px solid currentColor":""}">${ROT_L[i]}. ${esc(String(w.pot||"Untitled").replace(/ \(.*$/,""))}${w.edited||w.mine?" ✎":""} <small class="muted" style="pointer-events:none">(${ago(m[i+1])})</small></button>`).join("")}</div>
+    <h3 style="margin:6px 0 0">Menu ${ROT_L[n-1]}${W.easy?" (easy start)":""}${W.edited?" (your version)":W.mix?" (a new mix)":W.mine?" (yours)":""}</h3>
+    ${warn.length?`<p class="small" style="color:var(--bad,#b00020);margin:4px 0">Check this: ${esc(warn.join("; "))}.</p>`:""}
+    ${rotDetailHtml(W)}
+    <details style="margin-top:6px"><summary><small>The pot: what goes in</small></summary><p class="small" style="margin:4px 0">${esc(W.ings||"")}</p><p class="small" style="margin:4px 0">${esc(W.how||"")} Salt to taste, pepper ground fresh, safe broth only.</p></details>
+    <details><summary><small>Shopping for this cook day</small></summary><p class="small" style="margin:4px 0">${esc(rotShopText(W))}</p></details>
+    <details><summary><small>Cook day timeline</small></summary><p class="small" style="margin:4px 0">${esc(ROT_TIMELINE)}</p></details>
+    <div class="chips" style="gap:8px;margin-top:6px;flex-wrap:wrap"><button class="linkbtn" data-rotmade="${n}">I made menu ${ROT_L[n-1]}</button><button class="linkbtn" data-rotprint="${n}">Print menu and shopping list</button><button class="linkbtn" data-rotedit="${n}">Edit this menu</button><button class="linkbtn" data-rotnew="1">Add my own menu</button><button class="linkbtn" data-rotmix="1">Mix up a new menu</button></div>
+    ${ROT_EDITING ? rotEditHtml(ROT_EDITING, M[ROT_EDITING-1]||{}) : ""}
   </section>`;
 }
 function renderCook(){
@@ -3645,6 +3716,7 @@ document.querySelector("nav.tabs").addEventListener("click",e=>{
 });
 
 document.addEventListener("change", e=>{
+  if(e.target.id==="rf-from" && e.target.value!==""){ const r = rotMyRecipes()[Number(e.target.value)]; if(r){ const set=(k,v)=>{ const el=document.getElementById("rf-"+k); if(el) el.value=v; }; set("pot", r.n); set("ings", rotIngText(r)); set("how", r.steps||""); toast("Filled in from "+r.n+". Save to keep it."); } return; }
   const t = e.target;
   if(t && t.type==="time" && document.activeElement===t && !t._timeHold){ e.stopImmediatePropagation(); t._timePending = true; }
 }, true);
@@ -3768,6 +3840,20 @@ view.addEventListener("click",async e=>{
   if(t.dataset.prnundo){ const lg = dayLog(t.dataset.day), k = (lg.prn||[]).map(x=>x.id).lastIndexOf(t.dataset.prnundo); if(k>=0) lg.prn.splice(k,1); save(); render(); return; }
   if(t.dataset.noeatmeal){ const r = recipe(t.dataset.noeatmeal); (S.noEat=S.noEat||{})[t.dataset.noeatmeal] = r ? r.n : t.dataset.noeatmeal; save(); render(); toast(`Won't suggest ${r?r.n:"it"} again. Bring it back under Meals & freezer.`); return; }
   if(t.dataset.noeatback){ delete (S.noEat||{})[t.dataset.noeatback]; save(); render(); toast("Back in your suggestions"); return; }
+  if(t.dataset.rotprint){ rotPrint(Number(t.dataset.rotprint)); return; }
+  if(t.dataset.rotedit){ ROT_EDITING = Number(t.dataset.rotedit); render(); setTimeout(()=>{ const e=document.getElementById("rotEdit"); if(e) e.scrollIntoView({block:"start"}); },50); return; }
+  if(t.dataset.rotcancel){ ROT_EDITING = 0; render(); return; }
+  if(t.dataset.rotnew){ (S.rotMine = S.rotMine||[]).push({pot:"", ings:"", how:"", pan:"", season:"sage", beans:"Anasazi pot", occ:"", fish:"Salmon in foil", side:"", buy:""}); const k = rotMenus().length; S.rot.pick = k; ROT_EDITING = k; save(); render(); return; }
+  if(t.dataset.rotmix){ const k = rotMix(); if(k){ S.rot.pick = k; save(); render(); toast("New menu "+ROT_L[k-1]+" made from your safe foods"); } else toast("Couldn't find a new mix that fits your rules"); return; }
+  if(t.dataset.rotsave){ const n = Number(t.dataset.rotsave), W = {}; for(const [k] of ROT_FIELDS){ const e = document.getElementById("rf-"+k); if(e) W[k] = e.value.trim(); }
+    const M = rotMenus(), cur = M[n-1];
+    if(cur.mine){ const i = n-1-ROT6.length; S.rotMine[i] = Object.assign({}, S.rotMine[i], W); delete S.rotMine[i].mix; }
+    else { const base = ROT6[n-1], diff = {}; for(const [k] of ROT_FIELDS) if((W[k]||"") !== (base[k]||"")) diff[k] = W[k]; S.rotEdit = S.rotEdit||{}; if(Object.keys(diff).length) S.rotEdit[n] = diff; else delete S.rotEdit[n]; }
+    ROT_EDITING = 0; save(); render(); const w = rotCheck(rotMenus()[n-1]); toast(w.length ? "Saved. Check this: "+w[0] : "Saved your version"); return; }
+  if(t.dataset.rotreset){ delete (S.rotEdit||{})[t.dataset.rotreset]; ROT_EDITING = 0; save(); render(); toast("Back to the original"); return; }
+  if(t.dataset.rotdel){ if(!t.dataset.armed){ t.dataset.armed = "1"; t.textContent = "Tap again to delete"; return; }
+    const n = Number(t.dataset.rotdel), i = n-1-ROT6.length; S.rotMine.splice(i,1);
+    const md = {}; for(const [k,v] of Object.entries(S.rot.made||{})){ const kk = Number(k); if(kk<n) md[kk]=v; else if(kk>n) md[kk-1]=v; } S.rot.made = md; S.rot.pick = rotSuggest(); ROT_EDITING = 0; save(); render(); toast("Deleted"); return; }
   if(t.dataset.rotpick){ S.rot = S.rot || {made:{}}; S.rot.pick = Number(t.dataset.rotpick); save(); render(); return; }
   if(t.dataset.rotmade){ S.rot = S.rot || {made:{}}; S.rot.made = S.rot.made || {}; S.rot.made[t.dataset.rotmade] = ymd(new Date()); delete S.rot.pick; S.rot.pick = rotSuggest(); save(); render(); toast("Saved. Next time it suggests menu "+ROT_L[S.rot.pick-1]); return; }
   if(t.dataset.iedit){ EDIT_ITEM = t.dataset.day+"|"+t.dataset.iedit; render(); const f=document.getElementById("ie-time"); if(f) f.closest("li").scrollIntoView({block:"center"}); return; }
