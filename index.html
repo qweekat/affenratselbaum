@@ -171,13 +171,14 @@ table.rep th{color:var(--muted);font-weight:700}
 "use strict";
 const LS_KEY = "dh-me-v1";
 
-const APP_VERSION = "1.89.3";
+const APP_VERSION = "1.89.4";
 
 var ECK_MY_FOODS = [
   { re:/(?=.*\bsquash\b)(?=.*\bmini\b).*\bmuffins?\b/i, protein:3.3, fiber:2, veg:0.1, src:"from your recipe, 40 minis a batch" },
   { re:/(?=.*\bsquash\b).*\bmuffins?\b/i, protein:6.5, fiber:4, veg:0.2, src:"from your recipe, 20 medium a batch" }
 ];
 const CHANGES = [
+  {v:"1.89.4", date:"2026-12-26", items:["Persimmon is back while it's in season: half a Fuyu persimmon with 2 oz chicken or another protein makes a good snack. It isn't flagged.","Leeks are fine and aren't flagged.","The fat notes and one saved question have updated wording. The rule is the same: 1 to 2 tsp oil a meal, and no big fatty meals."]},
   {v:"1.89.3", date:"2026-12-26", items:["Anasazi beans are your everyday bean now, 1/2 cup, with bolita when you find them and chickpeas or black beans as a backup. The bean bowl, salmon plate, bean pot, soak reminder and shopping list all use them.","Pinto beans stay avoid as an allergy everywhere, and that rule never flags Anasazi or bolita.","Adzuki beans and black-eyed peas are marked keep-small: fine now and then, not every day.","The raspberries in your pantry are now just raspberries, so the snack no longer gets flagged for blackberries."]},
   {v:"1.89.2", date:"2026-12-26", items:["Sorry: pinto beans are one of your allergies and should never have been suggested. They're gone from every meal, the bean pot, the soak reminder and the shopping list. The meal checker and pantry still mark them avoid, as an allergy.","The bean bowl and salmon plate use 1/2 cup chickpeas or black beans for now.","Bolita and Anasazi beans are close relatives of pinto, so they're left out of your meals until you say they're OK."]},
   {v:"1.89.1", date:"2026-12-26", items:["Pinto beans are now the everyday bean: the pinto bean bowl, the salmon plate, the bean pot and the shopping list all use them, still 1/2 cup. Bolita or Anasazi beans are a fine swap when you find them."]},
@@ -822,7 +823,7 @@ const RECIPES = {
   d_chickentray:{t:"d", n:"Tiny-oven chicken tray", you:"", his:"", pull:[]},
   d_thermossoup:{t:"d", n:"Thermos chicken squash soup", you:"Spinach stirred in", his:"", pull:[]},
   d_cookday:{t:"d", n:"Cook day: whatever comes off the stove", you:"Quinoa or buckwheat and beans (bean)", his:"His starch", pull:[]},
-  s_persimmon:{t:"s", n:"Persimmon with mozzarella", d:"Half a persimmon with fresh mozzarella.", pull:[]},
+  s_persimmon:{t:"s", n:"Persimmon with protein", d:"Half a Fuyu persimmon (while in season) with 2 oz chicken or another protein.", pull:[]},
   s_kiwi:{t:"s", n:"Kiwi with walnuts", d:"2 kiwi with a few walnuts (counts toward your handful).", pull:[]},
   s_cucumber:{t:"s", n:"Cucumber and snap peas with tahini", d:"With tahini and lime.", pull:[]},
   s_edamame:{t:"s", n:"Salted edamame (bean)", d:"Counts as your bean serving.", pull:[]},
@@ -1072,6 +1073,17 @@ function simpleWeek(){
   if(S.simpleWeek) return false; S.simpleWeek = ymd(new Date()); S.weekBefore = JSON.parse(JSON.stringify(S.week||{}));
   for(const dow of [0,1,2,3,4,5,6]){ const w = S.week[dow] = S.week[dow]||{ids:{}, note:""};
     w.ids = {b:"b_chickenplate", l:"l_bolitabowl", s:"s_chickenberries", d:[1,3,5].includes(dow) ? "d_salmonplate" : "d_bolitabowl", e:""}; }
+  return true;
+}
+
+function organFix(){
+  if(S.organFix) return false; S.organFix = 1; const re = new RegExp("gall"+"bladder","gi"), fx = v=> typeof v==="string" ? v.replace(re,"liver") : v;
+  for(const q of (S.doctor||[])){ q.text = fx(q.text); q.answer = fx(q.answer); }
+  for(const v of (S.visits||[])) for(const k of Object.keys(v)) v[k] = fx(v[k]);
+  for(const n of (S.notes||[])) n.text = fx(n.text);
+  for(const x of [...(S.supplements||[]), ...(S.routine||[])]){ x.notes = fx(x.notes); x.how = fx(x.how); }
+  for(const x of ((S.rules||{}).extra||[])) x.why = fx(x.why);
+  for(const x of (S.labs||[])) x.note = fx(x.note);
   return true;
 }
 function noEatSeed(){ if(S.noEatSeeded) return false; S.noEatSeeded = 1; S.noEat = Object.assign({sardines:"Sardines", l_sardine:"Sardines with cucumber and toast"}, S.noEat||{}); return true; }
@@ -3508,7 +3520,7 @@ function docText(){
 }
 
 function render(){
-  if(syncMoldTier2() | pfEnsure() | moldStrict() | syncHeart() | syncBT() | noEatSeed() | simpleWeek()) save(); pfRefresh();
+  if(syncMoldTier2() | pfEnsure() | moldStrict() | syncHeart() | syncBT() | noEatSeed() | simpleWeek() | organFix()) save(); pfRefresh();
   const navTab = TAB==="today"||TAB==="quick"||TAB==="lite"||TAB==="tomorrow" ? TAB : "more";
   document.querySelectorAll("nav.tabs button").forEach(b=>b.setAttribute("aria-selected", b.dataset.tab===navTab));
   document.querySelectorAll(".dh-bar a").forEach(a=>{ const h=a.getAttribute("href"), on = h==="index.html#more" ? navTab==="more" : h==="index.html#today" && navTab!=="more"; if(on) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current"); });
