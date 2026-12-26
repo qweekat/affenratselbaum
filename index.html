@@ -175,13 +175,14 @@ table.rep th{color:var(--muted);font-weight:700}
 "use strict";
 const LS_KEY = "dh-me-v1";
 
-const APP_VERSION = "1.93.1";
+const APP_VERSION = "1.94.0";
 
 var ECK_MY_FOODS = [
   { re:/(?=.*\bsquash\b)(?=.*\bmini\b).*\bmuffins?\b/i, protein:3.3, fiber:2, veg:0.1, src:"from your recipe, 40 minis a batch" },
   { re:/(?=.*\bsquash\b).*\bmuffins?\b/i, protein:6.5, fiber:4, veg:0.2, src:"from your recipe, 20 medium a batch" }
 ];
 const CHANGES = [
+  {v:"1.94.0", date:"2026-12-26", items:["Each batch menu, and its printout, lists what you'll need: the pots, the lined sheet pan, a bowl, foil for the fish packets and the few tools. You can change it under Edit this menu."]},
   {v:"1.93.1", date:"2026-12-26", items:["Batch menus also check everyone who shares meals (Household). If the shared pot or pan has something they avoid, the menu says so, and Mix up a new menu leaves it out."]},
   {v:"1.93.0", date:"2026-12-26", items:["Pantry planner: a recipe can keep its web link. Paste the link when you import a recipe, and its meal card gets an Open the original recipe button.","Get it from the link reads the recipe when the website allows it. Most sites don't, so there are short steps for copying the site's print page and pasting it in."]},
   {v:"1.92.0", date:"2026-12-26", items:["Batch menus can be printed: Print menu and shopping list gives one page with the menu, what goes in the pot, a tick-box shopping list and the cook day timeline.","Edit this menu lets you change any part and save your version. Back to the original undoes it.","Add my own menu starts a new one, and you can fill its pot from a recipe you saved in the Pantry planner.","Mix up a new menu makes a fresh combination of pots, sheet-pan vegetables, fish and sides that fits your rules and everyone who shares meals, so cook days don't repeat.","Any menu that names a food on your never list, an avoid in your rules, or a food you don't eat says so in red.","Menus with an occasional food wait once you've had two in a month."]},
@@ -3266,7 +3267,8 @@ const ROT6 = [
 ];
 
 const ROT_L = "ABCDEFGHIJKLMNOPQRSTUVWXYZ", ROT_BEANY = [3,6];
-const ROT_FIELDS = [["pot","The pot (name)"],["ings","What goes in the pot"],["how","How to make the pot"],["pan","Sheet pan"],["season","Sheet pan seasoning (sage, lime or curry)"],["beans","Beans"],["occ","Occasional food (about twice a month)"],["fish","Fish, 3 meals"],["side","Tier 1 side"],["buy","Shopping for this menu"]];
+const ROT_GEAR = "1 large pot with a lid (stew), 1 bean pot (or the stew pot the night before), 1 sheet pan lined with parchment or foil, 1 bowl to toss the chicken bites, foil for 3 fish packets, cutting board and knife, ladle, freezer bags";
+const ROT_FIELDS = [["gear","What you'll need (pots, pans, tools)"],["pot","The pot (name)"],["ings","What goes in the pot"],["how","How to make the pot"],["pan","Sheet pan"],["season","Sheet pan seasoning (sage, lime or curry)"],["beans","Beans"],["occ","Occasional food (about twice a month)"],["fish","Fish, 3 meals"],["side","Tier 1 side"],["buy","Shopping for this menu"]];
 const ROT_FISH = ["Salmon in foil","Rainbow trout in foil","Cod in foil","Sablefish in foil","Halibut or snapper in foil"];
 const ROT_SIDES = ["Buckwheat","Roasted butternut","Quinoa","Sweet potato","Wild rice","Roasted pumpkin"];
 const ROT_VEG = ["zucchini","leeks","red onion","artichoke hearts","asparagus"];
@@ -3300,7 +3302,7 @@ let ROT_EDITING = 0;
 function rotMyRecipes(){ return plannerMine().filter(r=>r && r.n); }
 function rotIngText(r){ return (r.ings||[]).map(e=>Array.isArray(e) ? [e[1],e[0]].filter(Boolean).join(" ") : String(e)).join("; "); }
 function rotEditHtml(n, W){
-  const mine = rotMyRecipes();
+  const mine = rotMyRecipes(); W = Object.assign({}, W, {gear: rotGearOf(W)});
   return `<div class="panel" style="margin-top:8px" id="rotEdit"><h3 style="margin:0 0 4px">Edit menu ${ROT_L[n-1]}</h3>
     ${mine.length?`<label class="small">Use one of my saved recipes for the pot <select id="rf-from"><option value="">Pick a recipe</option>${mine.map((r,i)=>`<option value="${i}">${esc(r.n)}</option>`).join("")}</select></label>`:`<p class="small muted">Recipes you save in the Pantry planner can be picked here for the pot.</p>`}
     ${ROT_FIELDS.map(([k,l])=>`<label class="small" style="display:block;margin-top:6px">${l}${/ings|how|buy/.test(k)?`<textarea id="rf-${k}" rows="3" style="width:100%">${esc(W[k]||"")}</textarea>`:`<input id="rf-${k}" value="${esc(W[k]||"")}" style="width:100%">`}</label>`).join("")}
@@ -3310,6 +3312,7 @@ function rotDetailHtml(W){
   const t2 = !!S.moldTier2, row = (k,v)=> v ? `<li><b>${k}:</b> ${esc(v)}</li>` : "";
   return `<ul style="margin:6px 0 0;padding-left:18px">${row("The pot", W.pot)}${row("Sheet pan", W.pan+(ROT_PAN[W.season]?" ("+ROT_PAN[W.season]+")":""))}${row("Beans", (W.beans||"")+(W.beans?". Never pinto.":""))}${row("Occasional food (about twice a month)", W.occ||"None in this one")}${row("Fish, 3 meals", W.fish)}${row("Tier 1 side", W.side && t2 ? "Skip it on Tier 2 and have a second 1/2 cup of beans" : W.side)}</ul>`;
 }
+function rotGearOf(W){ return W.gear || (W.beans && !/pot/i.test(W.beans) ? ROT_GEAR.replace("1 bean pot (or the stew pot the night before), ","") : ROT_GEAR); }
 function rotShopText(W){ return `Every time: ${ROT_EVERY}${/pot/i.test(W.beans||"")?", 1.5 lb dried Anasazi beans (or bolitas)":""}.` + (W.buy ? ` This menu: ${W.buy}.` : ""); }
 const ROT_TIMELINE = "Night before: soak the beans in the morning and simmer them 2 to 3 hours in the evening (skip on canned-bean weeks). 0:00 start the stew, and roast half the chicken bites at 425 °F for 18 to 20 min. 0:20 the rest of the chicken on one side of the pan and the vegetables on the other for 20 to 25 min. 0:45 to 1:30 ladle the stew straight into bags, bag the chicken, toss the liner.";
 function rotPrint(n){
@@ -3318,6 +3321,7 @@ function rotPrint(n){
   const items = rotShopText(W).replace(/^Every time: /,"").replace(/ This menu: /,", ").replace(/\.$/,"").split(/,\s*(?![^()]*\))/).map(x=>x.replace(/\.$/,"").trim()).filter(Boolean);
   el.innerHTML = `<h1>Batch cooking: menu ${ROT_L[n-1]}</h1>${rotDetailHtml(W)}
     <h2>The pot</h2><p><b>What goes in:</b> ${esc(W.ings||"")}</p><p>${esc(W.how||"")} Salt to taste, pepper ground fresh, safe broth only.</p>
+    <h2>What you'll need</h2><ul class="rotShop">${rotGearOf(W).split(/,\s*(?![^()]*\))/).map(x=>`<li>☐ ${esc(x.trim())}</li>`).join("")}</ul>
     <h2>Shopping list</h2><ul class="rotShop">${items.map(x=>`<li>☐ ${esc(x)}</li>`).join("")}</ul>
     <h2>Cook day timeline</h2><p>${esc(ROT_TIMELINE)}</p>`;
   document.body.classList.add("printing-rot"); window.print(); setTimeout(()=>document.body.classList.remove("printing-rot"),500);
@@ -3346,6 +3350,7 @@ function rotHtml(){
     <h3 style="margin:6px 0 0">Menu ${ROT_L[n-1]}${W.easy?" (easy start)":""}${W.edited?" (your version)":W.mix?" (a new mix)":W.mine?" (yours)":""}</h3>
     ${warn.length?`<p class="small" style="color:var(--bad,#b00020);margin:4px 0">Check this: ${esc(warn.join("; "))}.</p>`:""}
     ${rotDetailHtml(W)}
+    <p class="small" style="margin:6px 0 0"><b>What you'll need:</b> ${esc(rotGearOf(W))}.</p>
     <details style="margin-top:6px"><summary><small>The pot: what goes in</small></summary><p class="small" style="margin:4px 0">${esc(W.ings||"")}</p><p class="small" style="margin:4px 0">${esc(W.how||"")} Salt to taste, pepper ground fresh, safe broth only.</p></details>
     <details><summary><small>Shopping for this cook day</small></summary><p class="small" style="margin:4px 0">${esc(rotShopText(W))}</p></details>
     <details><summary><small>Cook day timeline</small></summary><p class="small" style="margin:4px 0">${esc(ROT_TIMELINE)}</p></details>
@@ -3852,7 +3857,7 @@ view.addEventListener("click",async e=>{
   if(t.dataset.rotsave){ const n = Number(t.dataset.rotsave), W = {}; for(const [k] of ROT_FIELDS){ const e = document.getElementById("rf-"+k); if(e) W[k] = e.value.trim(); }
     const M = rotMenus(), cur = M[n-1];
     if(cur.mine){ const i = n-1-ROT6.length; S.rotMine[i] = Object.assign({}, S.rotMine[i], W); delete S.rotMine[i].mix; }
-    else { const base = ROT6[n-1], diff = {}; for(const [k] of ROT_FIELDS) if((W[k]||"") !== (base[k]||"")) diff[k] = W[k]; S.rotEdit = S.rotEdit||{}; if(Object.keys(diff).length) S.rotEdit[n] = diff; else delete S.rotEdit[n]; }
+    else { const base = ROT6[n-1], diff = {}; for(const [k] of ROT_FIELDS){ if(k==="gear" && W.gear===rotGearOf(base)) continue; if((W[k]||"") !== (base[k]||"")) diff[k] = W[k]; } S.rotEdit = S.rotEdit||{}; if(Object.keys(diff).length) S.rotEdit[n] = diff; else delete S.rotEdit[n]; }
     ROT_EDITING = 0; save(); render(); const w = rotCheck(rotMenus()[n-1]); toast(w.length ? "Saved. Check this: "+w[0] : "Saved your version"); return; }
   if(t.dataset.rotreset){ delete (S.rotEdit||{})[t.dataset.rotreset]; ROT_EDITING = 0; save(); render(); toast("Back to the original"); return; }
   if(t.dataset.rotdel){ if(!t.dataset.armed){ t.dataset.armed = "1"; t.textContent = "Tap again to delete"; return; }
