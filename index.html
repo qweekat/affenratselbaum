@@ -171,13 +171,14 @@ table.rep th{color:var(--muted);font-weight:700}
 "use strict";
 const LS_KEY = "dh-me-v1";
 
-const APP_VERSION = "1.90.0";
+const APP_VERSION = "1.91.0";
 
 var ECK_MY_FOODS = [
   { re:/(?=.*\bsquash\b)(?=.*\bmini\b).*\bmuffins?\b/i, protein:3.3, fiber:2, veg:0.1, src:"from your recipe, 40 minis a batch" },
   { re:/(?=.*\bsquash\b).*\bmuffins?\b/i, protein:6.5, fiber:4, veg:0.2, src:"from your recipe, 20 medium a batch" }
 ];
 const CHANGES = [
+  {v:"1.91.0", date:"2026-12-26", items:["Batch cooking is now six options you pick from, in any order. The one you haven't made the longest is picked for you. Tap \"I made option N\" after a cook day.","Okra is gone from every option and is marked as a food you never eat, like eggplant. Fish is fresh salmon in foil, with canned salmon only as a backup."]},
   {v:"1.90.0", date:"2026-12-26", items:["New: a 6-week batch rotation, so cook days don't get boring. Each week is one pot, one lined sheet pan and beans. Your next cook day is week 1, the easy start: chicken, leek and chard stew with sage chicken bites.","Meals & freezer shows this week's pot, sheet pan, beans, occasional food, fish and Tier 1 side, plus what goes in the pot, the shopping list and a short timeline. The cook day on Today names the week's pot too.","Back a week, skip ahead a week, or start over at week 1 anytime."]},
   {v:"1.89.4", date:"2026-12-26", items:["Persimmon is back while it's in season: half a Fuyu persimmon with 2 oz chicken or another protein makes a good snack. It isn't flagged.","Leeks are fine and aren't flagged.","The fat notes and one saved question have updated wording. The rule is the same: 1 to 2 tsp oil a meal, and no big fatty meals."]},
   {v:"1.89.3", date:"2026-12-26", items:["Anasazi beans are your everyday bean now, 1/2 cup, with bolita when you find them and chickpeas or black beans as a backup. The bean bowl, salmon plate, bean pot, soak reminder and shopping list all use them.","Pinto beans stay avoid as an allergy everywhere, and that rule never flags Anasazi or bolita.","Adzuki beans and black-eyed peas are marked keep-small: fine now and then, not every day.","The raspberries in your pantry are now just raspberries, so the snack no longer gets flagged for blackberries."]},
@@ -1087,6 +1088,7 @@ function organFix(){
   for(const x of (S.labs||[])) x.note = fx(x.note);
   return true;
 }
+function okraSeed(){ if(S.okraSeeded) return false; S.okraSeeded = 1; S.noEat = Object.assign({okra:"Okra", eggplant:"Eggplant"}, S.noEat||{}); return true; }
 function noEatSeed(){ if(S.noEatSeeded) return false; S.noEatSeeded = 1; S.noEat = Object.assign({sardines:"Sardines", l_sardine:"Sardines with cucumber and toast"}, S.noEat||{}); return true; }
 function syncBT(){
   const want = S.btOff ? [] : BT_O_RULES.map(([k, level, label, pat, why])=>{ const short = label.replace(/:.*$| \(.*$/,""); return {word: short.toLowerCase(), pat, level, label: short, why: why ? why.replace("%T","O").replace(/ Studies haven't.*$/,"") : BT_O_WHY, bt:"O", dkey:k}; });
@@ -1589,7 +1591,7 @@ function itemsFor(d, plain){
   const sess = cookSession(d);
   if(S.on.cook && sess){ const done = (S.log[ymd(d)]||{}).cooked, cp = plain||done ? null : cookPlanFor(parseYmd(ymd(d)));
     if(done) add({id:"cook", time:parseTime(T.cook), kind:"cook", title:"Cook day", detail:"Cooked: "+done.map(x=>BASES[x.id].n).join(", ")+"."}); else
-    add({id:"cook", time:parseTime(T.cook), kind:"cook", title:"Cook day", detail: (rotWeek(d) ? "Rotation week "+rotWeek(d)+": "+ROT6[rotWeek(d)-1].pot.replace(/ \(.*$/,"")+", and "+ROT6[rotWeek(d)-1].pan.toLowerCase()+". " : "")+(cp ? cookSummary(cp)+" Full plan on the Meals & freezer tab." : "Your cook list is on the Meals & freezer tab.")}); }
+    add({id:"cook", time:parseTime(T.cook), kind:"cook", title:"Cook day", detail: (rotWeek(d) ? "Batch option "+rotWeek(d)+": "+ROT6[rotWeek(d)-1].pot.replace(/ \(.*$/,"")+", and "+ROT6[rotWeek(d)-1].pan.toLowerCase()+". " : "")+(cp ? cookSummary(cp)+" Full plan on the Meals & freezer tab." : "Your cook list is on the Meals & freezer tab.")}); }
   if(S.on.pull){
     const tmr = addDays(d,1), tdow = tmr.getDay();
     const tids = idsFor(tmr);
@@ -3232,16 +3234,16 @@ const ROT_PAN = { sage:"1 tbsp dried sage, 1 tsp thyme, 1 tsp garlic powder", li
 const ROT6 = [
   {pot:"Chicken, leek and chard stew (8 bowls)", ings:"2.5 lb chicken, cubed; 3 leeks and 1 onion, sliced; 2 zucchini, cubed; 6 garlic cloves, 1 tbsp grated ginger, 1 tsp turmeric, 1 tsp thyme, 1 tsp sage, 2 bay leaves; 8 cups broth, 1 tbsp olive oil; chard when you reheat",
    how:"Soften the leeks and onion in the oil for 5 minutes. Add the garlic, ginger and spices for 1 minute. Add the chicken, zucchini and broth, and simmer 25 to 30 minutes.",
-   pan:"Sage chicken bites, zucchini and red onion", season:"sage", beans:"Anasazi pot, or 2 cans chickpeas for an easier start", occ:"", fish:"Canned salmon", side:"Buckwheat", easy:true,
-   buy:"2.5 lb chicken breast or thigh, 3 leeks, 4 zucchini, 2 red onions, 1 bunch chard, 3 cans salmon"},
-  {pot:"Lamb, okra and tomato stew (6 bowls, 2 for you)", ings:"1.5 lb lean lamb stew meat, trimmed; 1 lb okra (frozen is fine); 1 onion, 4 garlic cloves, 1 tbsp grated ginger; 1 can diced tomatoes; 2 tsp cumin, 1 tsp coriander, 1 tsp turmeric; 4 cups broth, 1 tsp olive oil",
-   how:"Brown the lamb in the oil. Add the onion, garlic, ginger and spices for 2 minutes. Add the broth and tomatoes and simmer 1 hour. Add the okra for the last 15 minutes.",
+   pan:"Sage chicken bites, zucchini and red onion", season:"sage", beans:"Anasazi pot, or 2 cans chickpeas for an easier start", occ:"", fish:"Salmon in foil (canned only as a backup)", side:"Buckwheat", easy:true,
+   buy:"2.5 lb chicken breast or thigh, 3 leeks, 4 zucchini, 2 red onions, 1 bunch chard, salmon fillets"},
+  {pot:"Lamb, zucchini and tomato stew (6 bowls, 2 for you)", ings:"1.5 lb lean lamb stew meat, trimmed; 2 zucchini, cubed; 1 onion, 4 garlic cloves, 1 tbsp grated ginger; 1 can diced tomatoes; 2 tsp cumin, 1 tsp coriander, 1 tsp turmeric; 4 cups broth, 1 tsp olive oil",
+   how:"Brown the lamb in the oil. Add the onion, garlic, ginger and spices for 2 minutes. Add the broth and tomatoes and simmer 1 hour. Add the zucchini for the last 15 minutes.",
    pan:"Lime-cumin chicken bites, leeks and artichoke hearts", season:"lime", beans:"Anasazi from the freezer, plus 2 cans chickpeas", occ:"Chickpeas", fish:"Rainbow trout in foil", side:"Roasted butternut",
-   buy:"1.5 lb lamb stew meat, 1 lb okra, 1 can diced tomatoes, 2 leeks, 1 can artichoke hearts, 2 cans chickpeas, rainbow trout"},
+   buy:"1.5 lb lamb stew meat, 2 zucchini, 1 can diced tomatoes, 2 leeks, 1 can artichoke hearts, 2 cans chickpeas, rainbow trout"},
   {pot:"Chicken and black-eyed pea soup with spinach (8 bowls)", ings:"2.5 lb chicken, cubed; 2 cans black-eyed peas, rinsed; 1 onion and 2 leeks, sliced; 5 garlic cloves, 1 tsp turmeric, 1 tsp thyme, 2 bay leaves; 8 cups broth, 1 tbsp olive oil; spinach when you reheat",
    how:"Soften the onion and leeks in the oil. Add the garlic and spices, then the chicken, peas and broth. Simmer 30 minutes. Each bowl counts as one bean serving.",
-   pan:"Sage chicken bites, okra and red onion", season:"sage", beans:"Anasazi pot", occ:"Quinoa (as the Tier 1 side)", fish:"Salmon in foil", side:"Quinoa",
-   buy:"2.5 lb chicken, 2 cans black-eyed peas, 2 leeks, 1 lb okra, 2 red onions, salmon"},
+   pan:"Sage chicken bites, asparagus and red onion", season:"sage", beans:"Anasazi pot", occ:"Quinoa (as the Tier 1 side)", fish:"Salmon in foil", side:"Quinoa",
+   buy:"2.5 lb chicken, 2 cans black-eyed peas, 2 leeks, 1 bunch asparagus, 2 red onions, salmon"},
   {pot:"Beef, onion and spinach stew (6 bowls, 2 for you)", ings:"1.5 lb lean beef chuck, trimmed and cubed; 2 onions, sliced, and 5 garlic cloves; 1 tsp thyme, 2 bay leaves; 5 cups broth, 1 tsp olive oil; spinach when you reheat",
    how:"Brown the beef in the oil and pour off any fat. Add the onions and garlic for 5 minutes, then the broth and herbs. Simmer 1.5 hours.",
    pan:"Curry chicken bites and zucchini", season:"curry", beans:"Anasazi pot", occ:"1 oz feta or mozzarella, twice", fish:"Cod in foil", side:"Sweet potato",
@@ -3252,26 +3254,26 @@ const ROT6 = [
    buy:"2.5 lb chicken, 2 cans artichoke hearts, 1 bunch asparagus, 2 leeks, 2 cans black beans, halibut or snapper"},
   {pot:"Bison, adzuki and chard stew (6 bowls, 2 for you)", ings:"1.5 lb bison stew meat (or lean ground bison); 2 cans adzuki beans, rinsed; 1 onion, 4 garlic cloves; 2 tsp cumin, 1 tbsp Mexican oregano; 5 cups broth, 1 tsp olive oil; chard when you reheat",
    how:"Brown the bison in the oil. Add the onion, garlic and spices, then the broth. Simmer 1 hour (20 minutes for ground). Add the adzuki beans for the last 15 minutes. Each bowl counts as one bean serving.",
-   pan:"Lime-cumin chicken bites, zucchini and okra", season:"lime", beans:"Anasazi pot", occ:"Edamame as a snack, twice", fish:"Salmon in foil", side:"Roasted pumpkin",
-   buy:"1.5 lb bison, 2 cans adzuki beans, 1 bunch chard, 3 zucchini, 1/2 lb okra, frozen edamame, salmon"}
+   pan:"Lime-cumin chicken bites, zucchini and leeks", season:"lime", beans:"Anasazi pot", occ:"Edamame as a snack, twice", fish:"Salmon in foil", side:"Roasted pumpkin",
+   buy:"1.5 lb bison, 2 cans adzuki beans, 1 bunch chard, 3 zucchini, 2 leeks, frozen edamame, salmon"}
 ];
-function rotWeek(d){
-  if(!S.rot || !S.rot.start) return 0;
-  const n = Math.floor((parseYmd(ymd(d)) - parseYmd(S.rot.start)) / (7*864e5) + 1e-6);
-  return ((n % 6) + 6) % 6 + 1;
-}
-function rotSeed(){ if(S.rot) return false; const cd = nextCookDate(parseYmd(ymd(new Date()))); S.rot = {start: ymd(cd||new Date())}; return true; }
+
+function rotWeek(d){ if(!S.rot) return 0; return S.rot.pick || rotSuggest(); }
+function rotSuggest(){ const m = (S.rot && S.rot.made) || {}; let best = 1; for(let n=1;n<=6;n++) if((m[n]||"") < (m[best]||"")) best = n; return best; }
+function rotSeed(){ if(S.rot && S.rot.made) return false; S.rot = {pick: 1, made: {}}; return true; }
 function rotHtml(){
-  const cd = nextCookDate(parseYmd(ymd(new Date()))) || new Date(), n = rotWeek(cd); if(!n) return "";
-  const W = ROT6[n-1], nx = ROT6[n % 6], t2 = !!S.moldTier2;
+  if(!S.rot) return ""; const n = rotWeek(), W = ROT6[n-1], t2 = !!S.moldTier2, m = S.rot.made || {};
+  const today = ymd(new Date()), ago = d => { if(!d) return "not made yet"; const k = Math.round((parseYmd(today) - parseYmd(d)) / 864e5); return k<=0 ? "picked today" : k<14 ? k+" days ago" : Math.round(k/7)+" weeks ago"; };
   const row = (k,v)=> v ? `<li><b>${k}:</b> ${esc(v)}</li>` : "";
-  return `<section class="panel" id="rotPanel"><h2>Batch rotation: week ${n} of 6${W.easy?" (easy start)":""}</h2>
-    <p class="muted" style="margin:0">One pot, one lined sheet pan, and beans. Next cook day this is what you make. Then week ${n%6+1}: ${esc(nx.pot.replace(/ \(.*$/,""))}.</p>
-    <ul style="margin:6px 0 0;padding-left:18px">${row("The pot", W.pot)}${row("Sheet pan", W.pan+" ("+ROT_PAN[W.season]+")")}${row("Beans", W.beans+". Never pinto.")}${row("Occasional food", W.occ||"None this week")}${row("Fish, 3 meals", W.fish)}${row("Tier 1 side", t2 ? "Skip it on Tier 2 and have a second 1/2 cup of beans" : W.side)}</ul>
+  return `<section class="panel" id="rotPanel"><h2>Batch cooking: pick this cook day's week</h2>
+    <p class="muted" style="margin:0">Six options, in any order you like. Each is one pot, one lined sheet pan, and beans. The one you haven't made the longest is picked for you.</p>
+    <div class="chips" style="gap:6px;margin:6px 0;flex-wrap:wrap">${ROT6.map((w,i)=>`<button class="chip${i+1===n?" on":""}" data-rotpick="${i+1}" style="${i+1===n?"font-weight:700;outline:2px solid currentColor":""}">${i+1}. ${esc(w.pot.replace(/ \(.*$/,""))} <small class="muted">(${ago(m[i+1])})</small></button>`).join("")}</div>
+    <h3 style="margin:6px 0 0">Option ${n}${W.easy?" (easy start)":""}</h3>
+    <ul style="margin:6px 0 0;padding-left:18px">${row("The pot", W.pot)}${row("Sheet pan", W.pan+" ("+ROT_PAN[W.season]+")")}${row("Beans", W.beans+". Never pinto.")}${row("Occasional food", W.occ||"None in this one")}${row("Fish, 3 meals", W.fish)}${row("Tier 1 side", t2 ? "Skip it on Tier 2 and have a second 1/2 cup of beans" : W.side)}</ul>
     <details style="margin-top:6px"><summary><small>The pot: what goes in</small></summary><p class="small" style="margin:4px 0">${esc(W.ings)}.</p><p class="small" style="margin:4px 0">${esc(W.how)} Salt to taste, pepper ground fresh, safe broth only.</p></details>
-    <details><summary><small>Shopping for this cook day</small></summary><p class="small" style="margin:4px 0"><b>Every week:</b> ${esc(ROT_EVERY)}${/pot/i.test(W.beans)?", 1.5 lb dried Anasazi beans (or bolitas)":""}.</p><p class="small" style="margin:4px 0"><b>This week:</b> ${esc(W.buy)}.</p></details>
+    <details><summary><small>Shopping for this cook day</small></summary><p class="small" style="margin:4px 0"><b>Every time:</b> ${esc(ROT_EVERY)}${/pot/i.test(W.beans)?", 1.5 lb dried Anasazi beans (or bolitas)":""}.</p><p class="small" style="margin:4px 0"><b>This option:</b> ${esc(W.buy)}.</p></details>
     <details><summary><small>Cook day timeline</small></summary><p class="small" style="margin:4px 0">Night before: soak the beans in the morning and simmer them 2 to 3 hours in the evening (skip on canned-bean weeks). 0:00 start the stew, and roast half the chicken bites at 425 °F for 18 to 20 min. 0:20 the rest of the chicken on one side of the pan and the vegetables on the other for 20 to 25 min. 0:45 to 1:30 ladle the stew straight into bags, bag the chicken, toss the liner.</p></details>
-    <div class="chips" style="gap:8px;margin-top:6px"><button class="linkbtn" data-rotmove="-1">Back a week</button><button class="linkbtn" data-rotmove="1">Skip ahead a week</button>${n!==1?`<button class="linkbtn" data-rotmove="restart">Start over at week 1</button>`:""}</div>
+    <div class="chips" style="gap:8px;margin-top:6px"><button class="linkbtn" data-rotmade="${n}">I made option ${n}</button></div>
   </section>`;
 }
 function renderCook(){
@@ -3569,7 +3571,7 @@ function docText(){
 }
 
 function render(){
-  if(syncMoldTier2() | pfEnsure() | moldStrict() | syncHeart() | syncBT() | noEatSeed() | simpleWeek() | organFix() | rotSeed()) save(); pfRefresh();
+  if(syncMoldTier2() | pfEnsure() | moldStrict() | syncHeart() | syncBT() | noEatSeed() | simpleWeek() | organFix() | rotSeed() | okraSeed()) save(); pfRefresh();
   const navTab = TAB==="today"||TAB==="quick"||TAB==="lite"||TAB==="tomorrow" ? TAB : "more";
   document.querySelectorAll("nav.tabs button").forEach(b=>b.setAttribute("aria-selected", b.dataset.tab===navTab));
   document.querySelectorAll(".dh-bar a").forEach(a=>{ const h=a.getAttribute("href"), on = h==="index.html#more" ? navTab==="more" : h==="index.html#today" && navTab!=="more"; if(on) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current"); });
@@ -3764,10 +3766,8 @@ view.addEventListener("click",async e=>{
   if(t.dataset.prnundo){ const lg = dayLog(t.dataset.day), k = (lg.prn||[]).map(x=>x.id).lastIndexOf(t.dataset.prnundo); if(k>=0) lg.prn.splice(k,1); save(); render(); return; }
   if(t.dataset.noeatmeal){ const r = recipe(t.dataset.noeatmeal); (S.noEat=S.noEat||{})[t.dataset.noeatmeal] = r ? r.n : t.dataset.noeatmeal; save(); render(); toast(`Won't suggest ${r?r.n:"it"} again. Bring it back under Meals & freezer.`); return; }
   if(t.dataset.noeatback){ delete (S.noEat||{})[t.dataset.noeatback]; save(); render(); toast("Back in your suggestions"); return; }
-  if(t.dataset.rotmove){ const v = t.dataset.rotmove, cd = nextCookDate(parseYmd(ymd(new Date()))) || new Date();
-    S.rot = S.rot || {start: ymd(cd)};
-    if(v==="restart") S.rot.start = ymd(cd); else S.rot.start = ymd(new Date(parseYmd(S.rot.start).getTime() - Number(v)*7*864e5 + 3*36e5));
-    save(); render(); toast("Next cook day is week "+rotWeek(cd)); return; }
+  if(t.dataset.rotpick){ S.rot = S.rot || {made:{}}; S.rot.pick = Number(t.dataset.rotpick); save(); render(); return; }
+  if(t.dataset.rotmade){ S.rot = S.rot || {made:{}}; S.rot.made = S.rot.made || {}; S.rot.made[t.dataset.rotmade] = ymd(new Date()); delete S.rot.pick; S.rot.pick = rotSuggest(); save(); render(); toast("Saved. Next time it suggests option "+S.rot.pick); return; }
   if(t.dataset.iedit){ EDIT_ITEM = t.dataset.day+"|"+t.dataset.iedit; render(); const f=document.getElementById("ie-time"); if(f) f.closest("li").scrollIntoView({block:"center"}); return; }
   if(t.dataset.iecancel){ EDIT_ITEM = null; render(); return; }
   { const g = t.closest("[data-goto]"); if(g){ EDIT_ITEM = null; TAB = g.dataset.goto; render(); window.scrollTo(0,0); return; } }
